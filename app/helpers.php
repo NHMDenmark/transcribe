@@ -379,7 +379,9 @@ function API_login($collection = null)
     $password = config('services.specify.password');
     // the collection to log in to: the one asked for (a project's), otherwise the installation's default
     $collection = $collection ?: config('services.specify.collection');
-    session(['specify_collection' => (string) $collection]);
+    // which collection the session is logged in to is only noted once the login has succeeded: after a refused one
+    // the earlier login may still be open, in another collection, and must not pass for the one asked for
+    session()->forget('specify_collection');
 
     $loginURL = $specify7URL . '/context/login/';
 
@@ -506,6 +508,8 @@ function API_login($collection = null)
 
         return false;
     } else {
+        session(['specify_collection' => (string) $collection]);
+
         return $response_data;
     }
 }

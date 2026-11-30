@@ -5,7 +5,7 @@ namespace Tests\Feature;
 // use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class ExampleTest extends TestCase
+class HomeRequiresLoginTest extends TestCase
 {
     /**
      * Every page in this app sits behind the 'auth' middleware group, so an

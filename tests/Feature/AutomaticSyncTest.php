@@ -495,6 +495,50 @@ class AutomaticSyncTest extends TestCase
         $this->assertSame(1, (int) $record->fresh()->status, 'still waiting');
         $this->assertArrayNotHasKey('puts', $this->state(), 'nothing was sent into the other collection');
     }
+
+    public function test_a_second_try_after_a_refused_login_does_not_write_into_the_collection_still_open(): void
+    {
+        $this->specify(['reject_collections' => [4]]);
+        $record = $this->waiting(12);
+        $this->assertIsArray(API_login());                       // open in the default collection (9)
+
+        // the manual sync keeps the same browser session, so its login, between one try and the next
+        foreach ([1, 2] as $try) {
+            ob_start();
+            try {
+                (new \App\Http\Controllers\ApiController())->syncRecords(collect([$record->fresh()]), null, false, false);
+                $this->fail("try $try went through");
+            } catch (\App\Exceptions\SyncAborted $e) {
+                $this->assertStringContainsString('could not authenticate', $e->getMessage(), "try $try");
+            } finally {
+                ob_end_clean();
+            }
+        }
+
+        $this->assertSame(1, (int) $record->fresh()->status, 'still waiting');
+        $this->assertArrayNotHasKey('puts', $this->state(), 'nothing was sent into collection 9');
+        $this->assertCount(3, $this->state()['logins'], 'the second try asked again for collection 4');
+    }
+
+    public function test_after_a_refused_login_the_default_collection_is_logged_in_to_again(): void
+    {
+        $this->specify(['reject_collections' => [4]]);
+        $this->assertIsArray(API_login(7));                      // open in collection 7
+        $this->assertSame('7', session('specify_collection'), 'a successful login is remembered');
+        $this->assertFalse(API_login(4));
+        $this->assertNull(session('specify_collection'), 'a refused one is not');
+
+        // a project that uses the installation's default (9) must not take the open session of 7 for it
+        $this->project->specify_collection = null;
+        $this->project->save();
+        $record = $this->waiting(12);
+        ob_start();
+        (new \App\Http\Controllers\ApiController())->syncRecords(collect([$record]), null, false, false);
+        ob_end_clean();
+
+        $this->assertSame(9, $this->state()['logged']);
+    }
+
     public function test_the_administrators_hear_about_the_first_failure_and_not_about_each_repetition(): void
     {
         Notification::fake();

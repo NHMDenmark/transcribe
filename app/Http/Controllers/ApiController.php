@@ -91,7 +91,8 @@ class ApiController extends Controller
         }
 
         $API_auth_user = API_is_loggedin();
-        if ($API_auth_user === false || (string) session('specify_collection', config('services.specify.collection')) !== $wanted) {
+        // nothing noted means the collection of an open session is not known: log in
+        if ($API_auth_user === false || (string) session('specify_collection') !== $wanted) {
             echo "Login required. Authenticating...<br>";
             $API_auth_user = API_login($wanted !== '' ? $wanted : null);
         }

@@ -150,15 +150,13 @@ class SelfRegistrationTest extends TestCase
         $this->assertNull($project->fresh()->specify_collection);
     }
 
-    public function test_the_login_to_specify_uses_the_collection_asked_for_and_remembers_it(): void
+    public function test_a_login_to_specify_that_does_not_happen_is_not_remembered(): void
     {
         config(['services.specify.url' => '', 'services.specify.collection' => '9']);
+        session(['specify_collection' => '7']);
 
-        // nothing is reachable here, but the collection is what the session says it is logged in to
-        @API_login('4');
-        $this->assertSame('4', session('specify_collection'));
-
-        @API_login();
-        $this->assertSame('9', session('specify_collection'), 'without a project collection, the installation default');
+        // nothing is reachable here, so the session cannot be said to be in the collection asked for, nor still in 7
+        $this->assertFalse(@API_login('4'));
+        $this->assertNull(session('specify_collection'));
     }
 }

@@ -12,6 +12,17 @@ All notable changes to this project are documented here.
 
 ### Changed
 - The list of **Project managers** can be changed by administrators and by the managers of that project (the creator included), not only by administrators. A manager who unticks themselves is asked to confirm, because they lose access to the project.
+- PHP 8.2 is now the minimum declared in `composer.json`, as the documentation already said.
+- The `.htaccess` in the project folder (a leftover that pointed to a `server.php` that does not exist) now answers everything from `public/`. The web server's document root should still be `public/`.
+
+### Fixed
+- Sync with Specify: after a refused login to a project's collection, trying again from the same browser session could write into the collection of the earlier login.
+
+### Removed
+- Unused files and examples of the Laravel skeleton: the welcome page, the `inspire` command and the `/api/user` route.
+
+### Security
+- PHP libraries updated within the allowed versions (`composer install --no-dev --optimize-autoloader` when updating).
 
 ---
 

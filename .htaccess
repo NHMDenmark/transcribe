@@ -1,18 +1,11 @@
+# The web server's document root should be public/ (see docs/installation.md). This is only a safety net for a server
+# that points at the project folder instead: everything is answered from public/, so .env, the logs and the rest of the
+# code are never served.
 <IfModule mod_rewrite.c>
-<IfModule mod_negotiation.c>
-    Options -MultiViews
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
 
-RewriteEngine On
-
-RewriteCond %{REQUEST_FILENAME} -d [OR]
-RewriteCond %{REQUEST_FILENAME} -f
-RewriteRule ^ ^$1 [N]
-
-RewriteCond %{REQUEST_URI} (\.\w+$) [NC]
-RewriteRule ^(.*)$ public/$1
-
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteRule ^ server.php
+<IfModule !mod_rewrite.c>
+    Require all denied
 </IfModule>
