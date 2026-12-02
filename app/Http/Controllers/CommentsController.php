@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Comments;
 
-use DB;
 
 class CommentsController extends Controller
 {

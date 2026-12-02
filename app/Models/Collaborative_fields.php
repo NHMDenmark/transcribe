@@ -22,9 +22,4 @@ class Collaborative_fields extends Model
 	public function user(){
         return $this->belongsTo(User::class);
 	}
-
-	public function validation(){
-        return $this->belongsTo(Validated_fields::class);
-	}
-		
 }

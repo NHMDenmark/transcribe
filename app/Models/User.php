@@ -109,10 +109,6 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Collaborative_fields::class);
     }
-    public function week_report()
-    {
-        return $this->hasMany(Week_report::class);
-    }
 
 public function socialAccounts()
 {
