@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 
 ---
 
-## [Unreleased]
+## [1.1.0] — 2026-12-02
 
 ### Added
 - Those who manage a project now see who created it and who else manages it: on the project page, in the project list and in the project form. Other users do not.
