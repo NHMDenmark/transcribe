@@ -15,7 +15,7 @@ class ApiController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('auth', ['except' => ['ingest_validated', 'ingest_validated_nested']]);
+        $this->middleware('auth', ['except' => ['ingest_validated_nested']]);
     }
 
     public function ingest_validated_nested(Request $request, $id = null)

@@ -55,7 +55,7 @@ Route::middleware('can:manage-users')->group(function () {
     Route::get('/users_weekly_report', [App\Http\Controllers\UsersController::class, 'weekly_report']);
     Route::post('/user_edit', [App\Http\Controllers\UsersController::class, 'save']);
     Route::post('/user_anonymize', [App\Http\Controllers\UsersController::class, 'anonymize']);
-    Route::resource('user_categories', App\Http\Controllers\User_categoriesController::class);
+    Route::resource('user_categories', App\Http\Controllers\User_categoriesController::class)->only(['index', 'store', 'destroy']);
 });
 Route::post('/set_field_view', [App\Http\Controllers\UsersController::class, 'setFieldView']);
 Route::post('/toggle_field_ban', [App\Http\Controllers\UsersController::class, 'toggleFieldBan']);
@@ -179,7 +179,6 @@ Route::post('/conflicts/{id}/keep', [App\Http\Controllers\ConflictsController::c
 Route::middleware('can:run-sync')->group(function () {
     Route::get('/promote_users', [App\Http\Controllers\ValidationController::class, 'promote_users']);
 
-    Route::get('/ingest_validated', [App\Http\Controllers\ApiController::class, 'ingest_validated']);
     Route::get('/ingest_validated_nested', [App\Http\Controllers\ApiController::class, 'ingest_validated_nested']);
 });
 

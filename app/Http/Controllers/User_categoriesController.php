@@ -22,13 +22,6 @@ class User_categoriesController extends Controller
 		return view('user_categories.show', compact('user_categories', 'user_categor_dialogs'));
 	}
 
-	function show()
-	{
-
-	}
-
-
-
 	public
 
 	function store(Request $request)
