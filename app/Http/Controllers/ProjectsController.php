@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Project;
 use App\Models\Validate_fields;
-use App\Models\Specify_fields;
 use App\Models\Specimen;
 use App\Models\Fields;
 use App\Models\Language;

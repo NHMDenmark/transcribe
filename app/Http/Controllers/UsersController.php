@@ -3,13 +3,9 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use App\Models\User;
 use App\Models\Collaborative_fields;
 use App\Models\Fields;
-use App\Models\Dialogs;
-use App\Models\Week_report;
-use DB;
 
 
 class UsersController extends Controller
@@ -45,32 +41,6 @@ class UsersController extends Controller
 	{
 		app(\App\Services\UserCounts::class)->recount($user_id);
 	}
-	/**
-	 * Show the application dashboard.
-	 *
-	 * @return \Illuminate\Http\Response
-	 */
-	public
-	function show_collaborative_fields()
-	{
-		$user_id = auth()->user()->id;
-		$user = User::find($user_id);
-		$user = User::find($user_id);
-
-		$fields = DB::table('fields')->orderBy('position', 'ASC')->get();
-
-		$specimens_id = Collaborative_fields::where('user_id', '=', $user_id)->where('status', '!=', 0)->distinct('specimen_id')->pluck('specimen_id')->toarray();
-		$collaborative_fields = array();
-		foreach ($specimens_id as $specimen_id) {
-			$fields_submited = Collaborative_fields::where('user_id', '=', $user_id)->where('status', '!=', 0)->where('specimen_id', '=', $specimen_id)->get();
-			foreach ($fields_submited as $field_submited) {
-				$collaborative_fields[$specimen_id][$field_submited->field_id] = $field_submited->status;
-			}
-		}
-
-		return view('dashboard')->with('collaborative_fields', $collaborative_fields)->with('fields', $fields);
-	}
-
 
 	public function weekly_report()
 	{

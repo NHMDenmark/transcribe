@@ -2,7 +2,6 @@
 
 namespace App\Imports;
 
-use Illuminate\Http\Request;
 
 use App\Models\Specimen;
 use Maatwebsite\Excel\Concerns\ToModel;

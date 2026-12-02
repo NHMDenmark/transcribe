@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use App\Models\Specimen;
 use App\Models\Collaborative_fields;
 use App\Models\Autocompletefields;
@@ -17,7 +16,6 @@ use App\Models\Fields;
 
 use Illuminate\Support\Facades\Mail;
 
-use DB;
 use Auth;
 
 class SpecimensController extends Controller
@@ -266,16 +264,7 @@ class SpecimensController extends Controller
 	}
 
 	/**
-	 * Show the form for creating a new resource.
-	 *
-	 * @return \Illuminate\Http\Response
-	 */
-	public
-
-	function create() {}
-
-	/**
-	 * Store a newly created resource in storage.
+	 * Store the contributions of one form submit.
 	 *
 	 * @param\Illuminate\Http\Request$request
 	 * @return \Illuminate\Http\Response
@@ -604,78 +593,6 @@ class SpecimensController extends Controller
 	}
 
 
-	/**
-	 * Show the form for editing the specified resource.
-	 *
-	 * @paramint$id
-	 * @return \Illuminate\Http\Response
-	 */
-	public
-
-	function edit($id) {}
-
-	/**
-	 * Update the specified resource in storage.
-	 *
-	 * @param\Illuminate\Http\Request$request
-	 * @paramint$id
-	 * @return \Illuminate\Http\Response
-	 */
-	public
-
-	function update(Request $request, $id) {}
-
-	/**
-	 * Remove the specified resource from storage.
-	 *
-	 * @paramint$id
-	 * @return \Illuminate\Http\Response
-	 */
-	public
-
-	function destroy($id) {}
-
-	/*
-	function to give the next specimen with fields to submit. 
-	It must be a specimen that:
-	- different than the current specimen
-	- has blank fields that the user never submitted
-	- priority to fields other users have submited and are awaiting for more contributions in order to validate
-	*/
-
-	public
-
-	function goto_next_specimen(Request $request)
-	{
-		$project_id = $request->project_id;
-
-		if (Auth::check()) {
-			$user_id = auth()->user()->id;
-			$points = auth()->user()->user_categories->points;
-			$user_category = auth()->user()->category;
-		} else {
-			$user_id = session()->getId();
-			$user_category = 6;
-			$points = DB::table('user_categories')->where('id', '=', "$user_category")->value('points');
-		}
-
-		/*
-		echo '<pre>';
-		var_dump(session());
-		echo '</pre>';
-		*/
-
-		$pick = $this->next_pick($project_id, $user_id);
-		$specimen_id = $pick['specimen_id'] ?? '';
-
-		if ($specimen_id == '') {
-			return redirect('/projects')->with('warning', 'no_specimen');
-		}
-
-		return redirect('/projects/' . $project_id . '/' . $specimen_id);
-	}
-
-
 	/*
 	 * Choose the next specimen the user should work on in a project.
 	 *
@@ -915,10 +832,5 @@ Pode consultar o comentário <a href="' . url('projects/0/' . $comment->specimen
 		//$recipients = Comments::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->;		
 
 		return response()->json(['html' => $view, 'field_id' => $comment->field_id]);
-	}
-
-	public function stats()
-	{
-		
 	}
 }

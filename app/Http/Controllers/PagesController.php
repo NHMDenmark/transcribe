@@ -2,11 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Specimen;
-use App\Collaborative_fields;
-use App\Validate_fields;
-use App\Specify_fields;
 
 
 use App\Models\Week_report;
@@ -14,7 +9,6 @@ use App\Models\User;
 use App\Models\Comments;
 use App\Models\Project;
 use DB;
-use Auth;
 
 class PagesController extends Controller
 {

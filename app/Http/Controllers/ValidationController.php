@@ -3,16 +3,13 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Gate;
 use App\Models\Fields;
 use App\Models\User;
 use App\Models\User_categories;
 use App\Models\Collaborative_fields;
 use App\Models\Validate_fields;
-use App\Models\Specify_fields;
 use DB;
-use Auth;
 
 use Illuminate\Support\Facades\Response;
 
