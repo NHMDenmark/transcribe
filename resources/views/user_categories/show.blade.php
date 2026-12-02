@@ -35,9 +35,6 @@
 							<td style="cursor:grab;"><i class="bi bi-grip-vertical"></i></td>
 
 							<td>{!!$user_category->category!!}</td>
-							<!--
-						<td>{!!$user_category->question!!}</td>
-						<td>{!!$user_category->text!!}</td>
 					-->
 							<td>{!!$user_category->validations_required!!}</td>
 							<td>{!!$user_category->points!!}</td>

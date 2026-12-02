@@ -78,9 +78,6 @@
 							<td style="cursor:grab;"><i class="bi bi-grip-vertical"></i></td>
 
 							<td>{!!$field->name!!}</td>
-							<!--
-						<td>{!!$field->question!!}</td>
-						<td>{!!$field->text!!}</td>
 					-->
 							<td>{!!$field->type!!}</td>
 							<td>{!!truncateMiddle(nl2br($field->option_values))!!}</td>

@@ -123,14 +123,6 @@
           {!!get_dialogs('Project', $active_language)!!}: {!!get_dialogs('project_title_'.$project->id, $active_language)!!}
         </h3>
       </div>
-      <!--
-      <div class="progress">
-        <div class="progress-bar" role="progressbar" aria-valuenow="<?php echo $project->completed_percent; ?>"
-        aria-valuemin="0" aria-valuemax="100" style="width: <?php echo $project->completed_percent; ?>%">
-          <?php echo round($project->completed_percent, 2) . ' %'; ?>
-        </div>
-      </div>
-      -->
     <?php
     } else {
       echo get_dialogs_html('No_project_selected', $active_language);
@@ -175,7 +167,6 @@
 
       if (session('different_values')) {
         $different_values = session('different_values');
-        //print_r($different_values);
         $equal_values = session('equal_values');
         $submitted_values = session('submitted_values');
         $conflict_groups = 0;
@@ -356,7 +347,6 @@
                 foreach ($keys as $n_position => $key) {
                   $collaborative_field = $Collaborative_fields[$key];
 
-                  //print_r($collaborUser_specimen_fieldsative_field);
 
                   $texttoappendchild = '';
                   $explode_char = $field->explode_char ?? '|';
@@ -557,7 +547,6 @@
                                         for (let exploded_key = 0; exploded_key < exploded_result.length; ++exploded_key) {
                                           $("#field_{{$field->id}}_{{$n_position}}_" + exploded_key).val(exploded_result[exploded_key].trim());
                                         }
-                                        //alert(exploded_result[0]);
                                       }
                                     });
                                   </script>
@@ -736,7 +725,6 @@
                                   document.getElementById('field[{{$field->id}}][]').value = full_selected;
                                   document.getElementById('panel[{{$field->id}}][]').innerHTML = full_selected;
 
-                                  //alert('full_selected: ' + full_selected);
                                 });
                               </script>
                               @endif
@@ -1228,7 +1216,6 @@
 
   $(document).on('click', '.btn_remove', function() {
     //        var button_id = $(this).attr("id");
-    // alert(button_id);
     //        $('#row_' + button_id).remove();
     $(this).parents('.field_card').remove();
   });

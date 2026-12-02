@@ -68,7 +68,6 @@
 								</tr>
 							<?php
 							}
-							//echo $users->links();
 							?>
 						</tbody>
 					</table>

@@ -63,7 +63,6 @@
       <ul class="list-group">
         <?php
         foreach ($recent_comments as $comment) {
-          //print_r($comment);
           $project_id = $comment->project_id ?? null;
           $specimen_id = $comment->specimen_id ?? null;
           if ($project_id != null) {
