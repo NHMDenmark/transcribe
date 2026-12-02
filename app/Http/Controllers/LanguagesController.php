@@ -28,11 +28,6 @@ class LanguagesController extends Controller
      */
     public function index()
     {
-        //$languages = Language::all();
-        //return Language::where('title', 'Language Two')->get();
-        //$languages = DB::select('SELECT * FROM languages');
-        //$languages = Language::orderBy('title','desc')->take(1)->get();
-        //$languages = Language::orderBy('title','desc')->get();
 
         $languages = Language::orderBy('created_at', 'desc')->paginate(10);
 
@@ -120,20 +115,6 @@ class LanguagesController extends Controller
 
         }
 
-        /*
-		$field_parameters = array ('name', 'text', 'question');
-		foreach ($Fields as $field)
-		{
-			foreach($field_parameters as $parameter)
-			{
-			$dialog = new Dialogs;
-			$dialog->identifier = 'fields_'.$parameter.'_'.$field->id;
-			$dialog->language = $language->iso2;
-			
-			$dialog->save();
-			}
-		}
-*/
         return redirect('/languages')->with('success', 'Language submitted');
     }
 
@@ -209,7 +190,6 @@ class LanguagesController extends Controller
             // Delete Image
             Storage::delete('public/cover_images/' . $language->cover_image);
         }
-
 
         $dialogs = Dialogs::where('language', '=', $language->iso2)->get();
 

@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-
-
 use App\Models\Week_report;
 use App\Models\User;
 use App\Models\Comments;
@@ -17,7 +15,6 @@ class PagesController extends Controller
 	{
 
 		$title = 'Welcome To Collaborative Platform!';
-		//return view('pages.index', compact('title'));
 
 		$projects = Project::orderBy('created_at', 'desc')->where('active', '=', 1)->get();
 		foreach ($projects as $key => $project) {
@@ -27,15 +24,12 @@ class PagesController extends Controller
 			$project->possible_fields;
 
 			$all_possible_fields = $project->specimens_count * $project->possible_fields;
-			//echo $all_possible_fields.'<br>';	
-			//echo $completed_fields.'<br>';
 			if ($all_possible_fields > 0) {
 
 				$completed_percent = $project->fields_completed / $all_possible_fields * 100;
 			} else {
 				$completed_percent = 0;
 			}
-			//echo $completed_percent.'<br>';
 
 			$projects[$key]->specimens = $project->specimens_count;
 			$projects[$key]->fields = $all_possible_fields;
@@ -47,12 +41,10 @@ class PagesController extends Controller
 		}
 		$projects = $projects->sortBy('completed_percent');
 
-
 		$top_contributors = $this->top_contributors();
 
 		$year_week = app(\App\Services\WeeklyReport::class)->lastWeek()[2];
 		$top_contributors_week = $this->top_contributors_week($year_week);
-
 
 		$recent_comments = Comments::where('status', '=', 1)->orderBy('id', 'desc')->limit(5)->get();
 		foreach ($recent_comments as $recent_comment) {
@@ -66,7 +58,6 @@ class PagesController extends Controller
 
 		return view('pages.index')->with('projects', $projects)->with('top_contributors', $top_contributors)->with('top_contributors_week', $top_contributors_week)->with('recent_comments', $recent_comments);
 	}
-
 
 	public function top_contributors()
 	{

@@ -29,7 +29,6 @@ class SpecimensController extends Controller
 
 	function __construct()
 	{
-		//$this->middleware('auth', ['except' => ['index', 'show', 'store', 'autocomplete']]);
 
 	}
 
@@ -83,8 +82,6 @@ class SpecimensController extends Controller
 			$user_id = $user->id;
 			$user_points = $user->user_categories->points;
 
-			//			$points = auth()->user()->User_categories->points;
-			//			$user_category = auth()->user()->category;
 		} else {
 			$user_id = session()->getId();
 			$user_points = User_categories::min('points');
@@ -160,14 +157,8 @@ class SpecimensController extends Controller
 
 		//foreach valid field, chek if the user has submitted a different value.
 		foreach ($Valid_fields as $valid_field) {
-			/*
-			echo $valid_field['value'];
-			echo $valid_field['field_id'];	
-			echo $valid_field['position'];
-			*/
 
 			$keys_field = array_keys(array_column($Collaborative_fields, 'field_id'), $valid_field['field_id']);
-
 
 			$valid_field_registado = 0;
 
@@ -180,13 +171,10 @@ class SpecimensController extends Controller
 				}
 			}
 
-
 			if ($valid_field_registado == 0) {
 				$Collaborative_fields[] = array('field_id' => $valid_field['field_id'], 'value' => '', 'doubt' => '0', 'deducted' => '0', 'position' => $valid_field['position'], 'valid_value' => $valid_field['value']);
 			}
 		}
-
-
 
 		$images = explode('|', $specimen->images);
 
@@ -324,7 +312,6 @@ class SpecimensController extends Controller
 						$concatenated_value = '';
 						foreach ($value as $individual_value) {
 							if ($individual_value == '') {
-								//$individual_value = 'n.a.';
 							}
 							$concatenated_value .= $individual_value . $field->explode_char;
 						}
@@ -370,7 +357,6 @@ class SpecimensController extends Controller
 					$concatenated_value_to_compare = $concatenated_value;
 					$new_array = array_count_values($fields_existent);
 					foreach ($new_array as $field_existent => $count) {
-						//$field_existent_to_compare = strtolower(trim($field_existent, '.'));
 						$field_existent_to_compare = $field_existent;
 						if ($field_existent_to_compare == $concatenated_value_to_compare) {
 							$equal_values[$field_id][$position] = $count;
@@ -427,7 +413,6 @@ class SpecimensController extends Controller
 			}
 		}
 	}
-
 
 	/**
 	 * Called from the "different values" page: a new submission, in the user's name, of one of the
@@ -499,8 +484,6 @@ class SpecimensController extends Controller
 	function autocomplete(Request $request)
 
 	{
-		//$data = Autocompletefields::select( "value" )->whereRaw( "MATCH(value)AGAINST('*{$request->input('query')}*' IN BOOLEAN MODE)" )->limit( 6 )->where( 'field_id', '=', $request->id )->get()->toArray();
-
 
 		/*
 				$data = Autocompletefields::select( "value as name" )->limit( 6 )->where( [
@@ -522,26 +505,17 @@ class SpecimensController extends Controller
 		$field = Fields::where('id', '=', $request->id)->first();
 
 		$options = $field->option_values;
-		//echo $options;
 		$explode_char = $field->explode_char ?? '|';
 
 		$options_array = explode(PHP_EOL, $options);
-		//print_r($options_array);
 
 		$validated_options_array = array();
-		//$validated_options_array = Validate_fields::where('field_id', '=', $request->id)->where('status', '>=', 1)->where('status', '!=', 3)->where('value', 'LIKE', "%$query%")->whereNotIn('value', $options_array)->distinct()->pluck('value')->toArray();
-		//print_r($validated_options_array);
 
 		$user_options_array = Collaborative_fields::where('field_id', '=', $request->id)->where('user_id', '=', $user_id)->where('status', '!=', 0)->where('value', 'LIKE', "%$query%")->whereNotIn('value', $options_array)->whereNotIn('value', $validated_options_array)->distinct()->pluck('value')->toArray();
 
 		$options_list = array_merge($options_array, $validated_options_array, $user_options_array);
 
 		$data = array($options_list);
-
-		//print_r($data);
-
-		//$data = array(array('fátima sales; maria sales', 'sales, fátima'));
-		//$flat = call_user_func_array('array_merge', $data);
 
 		$finalarray = array();
 		foreach ($data as $flat) {
@@ -560,23 +534,15 @@ class SpecimensController extends Controller
 			}
 		}
 		return $finalarray;
-		//		return response()->json($result);
 	}
-
 
 	function autocomplete_comments(Request $request)
 
 	{
-		//$data = Autocompletefields::select( "value" )->whereRaw( "MATCH(value)AGAINST('*{$request->input('query')}*' IN BOOLEAN MODE)" )->limit( 6 )->where( 'field_id', '=', $request->id )->get()->toArray();
-
 
 		$data = Comments::select("value as name")->limit(6)->where([
 			["value", "LIKE", "%{$request->input('query')}%"]
 		])->get()->toArray();
-
-
-		//$data = array(array('fátima sales; maria sales', 'sales, fátima'));
-		//$flat = call_user_func_array('array_merge', $data);
 
 		$finalarray = array();
 		foreach ($data as $flat) {
@@ -589,9 +555,7 @@ class SpecimensController extends Controller
 			}
 		}
 		return $finalarray;
-		//		return response()->json($result);
 	}
-
 
 	/*
 	 * Choose the next specimen the user should work on in a project.
@@ -791,7 +755,6 @@ Pode consultar o comentário <a href="' . url('projects/0/' . $comment->specimen
 		}
 
 		//send messages to users that have submited values to this field, or submitted comments to this field
-		//$recipients = Comments::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->;		
 
 		return response()->json(['html' => $view, 'last_comment_id' => $comment->id]);
 	}
@@ -799,7 +762,6 @@ Pode consultar o comentário <a href="' . url('projects/0/' . $comment->specimen
 	public function delete_comment(request $request)
 	{
 		$comment = Comments::find($request->comment_id);
-
 
 		// Check for correct user
 		if (auth()->user()->id != $comment->user_id) {
@@ -829,7 +791,6 @@ Pode consultar o comentário <a href="' . url('projects/0/' . $comment->specimen
 		}
 
 		//send messages to users that have submited values to this field, or submitted comments to this field
-		//$recipients = Comments::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->;		
 
 		return response()->json(['html' => $view, 'field_id' => $comment->field_id]);
 	}

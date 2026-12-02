@@ -25,8 +25,6 @@ if (app()->environment('production') && !empty($app_url)) {
     URL::forceScheme($schema);
 }
 
-
-//Auth::routes();
 // the registration routes exist always; RegisterController answers 404 unless an administrator switched self-registration on
 Auth::routes(['register' => true, 'verify' => true]);
 
@@ -60,7 +58,6 @@ Route::middleware('can:manage-users')->group(function () {
 Route::post('/set_field_view', [App\Http\Controllers\UsersController::class, 'setFieldView']);
 Route::post('/toggle_field_ban', [App\Http\Controllers\UsersController::class, 'toggleFieldBan']);
 
-
 Route::get('/profile', [App\Http\Controllers\ProfileController::class, 'edit']);
 Route::patch('/profile', [App\Http\Controllers\ProfileController::class, 'update']);
 Route::put('/profile/password', [App\Http\Controllers\ProfileController::class, 'updatePassword']);
@@ -78,10 +75,8 @@ Route::get('/all_submissions/json', [App\Http\Controllers\UsersController::class
 Route::get('/my_stats', [App\Http\Controllers\UsersController::class, 'stats']);
 Route::get('/all_stats', [App\Http\Controllers\UsersController::class, 'all_stats'])->middleware('can:view-all-submissions');
 
-
 Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
 Route::get('/', [App\Http\Controllers\PagesController::class, 'index']);
-
 
 // the menu tree and the pages in it
 Route::middleware('can:manage-content')->group(function () {
@@ -110,12 +105,9 @@ Route::get('/projects/{project_id}/fields', [App\Http\Controllers\ProjectsContro
 Route::post('/project_update_fields', [App\Http\Controllers\ProjectsController::class, 'update_fields'])->name('update_fields');
 Route::get('/update_project_stats', [App\Http\Controllers\ProjectsController::class, 'update_project_stats'])->middleware('can:manage-users');
 
-
-
 Route::get('projects/{project_id}/{id}/{field?}/', [App\Http\Controllers\SpecimensController::class, 'show'])->name('show');
 Route::post('store_user_response', [App\Http\Controllers\SpecimensController::class, 'store'])->name('store');
 Route::post('choose_value', [App\Http\Controllers\SpecimensController::class, 'choose_value'])->name('choose_value');
-
 
 Route::resource('languages', App\Http\Controllers\LanguagesController::class)->middleware('can:manage-languages');
 Route::middleware('can:edit-dialogs')->group(function () {
@@ -125,7 +117,6 @@ Route::middleware('can:edit-dialogs')->group(function () {
     Route::get('dialog_values/{identifier}', [App\Http\Controllers\DialogsController::class, 'values']);
     Route::get('build_all_missing_dialogs', [App\Http\Controllers\DialogsController::class, 'build_all_missing_dialogs']);
 });
-
 
 Route::middleware('can:manage-fields')->group(function () {
     Route::get('/fields', [App\Http\Controllers\FieldsController::class, 'show']);
@@ -151,13 +142,11 @@ Route::post('/settings/access', [App\Http\Controllers\SettingsController::class,
 Route::post('/settings/scheduling', [App\Http\Controllers\SettingsController::class, 'updateScheduling'])->middleware('can:manage-access');
 Route::post('/settings/registration', [App\Http\Controllers\SettingsController::class, 'updateRegistration'])->middleware('can:manage-access');
 
-
 Route::get('autocomplete', [App\Http\Controllers\SpecimensController::class, 'autocomplete'])->name('autocomplete');
 Route::get('autocomplete_comments',  [SpecimensController::class, 'autocomplete_comments'])->name('autocomplete_comments');
 Route::post('submit_comment', [App\Http\Controllers\SpecimensController::class, 'submit_comment']);
 Route::post('delete_comment', [App\Http\Controllers\SpecimensController::class, 'delete_comment']);
 Route::get('comments', [App\Http\Controllers\CommentsController::class, 'index']);
-
 
 Route::middleware('can:run-sync')->group(function () {
     Route::get('/sync-runs', [App\Http\Controllers\SyncRunsController::class, 'index']);
@@ -181,8 +170,6 @@ Route::middleware('can:run-sync')->group(function () {
 
     Route::get('/ingest_validated_nested', [App\Http\Controllers\ApiController::class, 'ingest_validated_nested']);
 });
-
-
 
 });
 

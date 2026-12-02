@@ -8,7 +8,6 @@ use App\Models\Validate_fields;
 use App\Models\Specify_fields;
 use Illuminate\Support\Facades\Gate;
 
-
 /**
  * Resolve the effective transcription form workflow.
  *
@@ -85,7 +84,6 @@ function outstanding_fields_for($specimen_id, $project, $user_id): array
     return array_values(array_diff($field_ids, $done));
 }
 
-
 /**
  * All three get_dialogs*() helpers used to run their own one-row query per
  * call — on a page like the specimen form (44 call sites, several inside
@@ -101,7 +99,6 @@ function get_dialogs_simple($dialog, $active_language)
 
     return $plain[$dialog] ?? $dialog;
 }
-
 
 /**
  * Renders a dialog's text in the active language (tags stripped) and, for
@@ -120,7 +117,6 @@ function get_dialogs($dialog, $active_language)
 
     return $text . dialog_edit_trigger($dialog, false);
 }
-
 
 /**
  * Same as get_dialogs(), but keeps the stored HTML instead of stripping it —
@@ -341,7 +337,6 @@ function API_is_loggedin()
 
     //The currently logged in user can be queried
     $url = $specify7URL . '/context/user.json';
-    //echo $url;
 
     //init curl
     $ch = curl_init();
@@ -360,8 +355,6 @@ function API_is_loggedin()
     curl_close($ch);
 
     $response_data = json_decode($response, true);
-    //print_r($response_data);
-    //echo $response_data['name'];
 
     if (!isset($response_data['name'])) {
         return false;
@@ -418,7 +411,6 @@ function API_login($collection = null)
     }
 
     // Printing cookie data
-    //Log::info('Cookie array', $cookiearray);
     Log::debug('Specify login cookie received', [
     'has_csrf_token' => isset($cookiearray['csrftoken']),
     ]);
@@ -443,9 +435,7 @@ function API_login($collection = null)
     if ($collection) {
         $postinfo['collection'] = (int) $collection;
     }
-    //$postinfo = http_build_query($postinfo);
     $postinfo = json_encode($postinfo);
-    //echo $postinfo;
 
     //echo $csrftoken; //debug info
     //curl_setopt($ch, CURLOPT_URL, $loginURL . '?username=' . $username . '&password=' . $password . '&collection=4');
@@ -459,7 +449,6 @@ function API_login($collection = null)
     curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "PUT");
     curl_setopt($ch, CURLOPT_POSTFIELDS, $postinfo);
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-
 
     $html = curl_exec($ch);
     //print($html);
@@ -478,8 +467,6 @@ function API_login($collection = null)
 
     //The currently logged in user can be queried
     $url = $specify7URL . '/context/user.json';
-    //echo $url;
-
 
     //init curl
     $ch = curl_init();
@@ -492,13 +479,10 @@ function API_login($collection = null)
     curl_setopt($ch, CURLOPT_COOKIEFILE, $cookie_file);
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 
-
     //execute the request (the login)
     $response = curl_exec($ch);
     // close curl resource to free up system resources
     curl_close($ch);
-
-    //print_r($response);
 
     $response_data = json_decode($response, true);
     if (!isset($response_data['name'])) {

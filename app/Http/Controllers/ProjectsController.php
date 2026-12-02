@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 ini_set('max_execution_time', 180); //3 minutes
 
-
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Project;
@@ -33,7 +32,6 @@ class ProjectsController extends Controller
 	public
 	function __construct()
 	{
-		//$this->middleware('auth', ['except' => ['start', 'index', 'show']]);
 	}
 
 	/** 403 unless the user may manage this project (root/admin: any; project manager: their own or given ones). */
@@ -50,11 +48,6 @@ class ProjectsController extends Controller
 	public
 	function index()
 	{
-		//$projects = Project::all();
-		//return Project::where('title', 'Project Two')->get();
-		//$projects = DB::select('SELECT * FROM projects');
-		//$projects = Project::orderBy('title','desc')->take(1)->get();
-		//$projects = Project::orderBy('title','desc')->get();
 
 		$projects = Project::visibleTo(Auth::user())->orderBy('created_at', 'desc')->paginate(10);
 
@@ -65,14 +58,11 @@ class ProjectsController extends Controller
 			$project->possible_fields;
 
 			$all_possible_fields = $project->specimens_count * $project->possible_fields;
-			//echo $all_possible_fields.'<br>';	
-			//echo $completed_fields.'<br>';
 			if ($all_possible_fields > 0) {
 
 				$completed_percent = $project->fields_completed / $all_possible_fields * 100;
 			} else
 				$completed_percent = 0;
-			//echo $completed_percent.'<br>';
 
 			$projects[$key]->specimens = $project->specimens_count;
 			$projects[$key]->fields = $all_possible_fields;
@@ -85,7 +75,6 @@ class ProjectsController extends Controller
 	public
 	function start($project_id)
 	{
-		//		$project_id = $request->project;
 
 		if (Auth::check()) {
 			$user_id = auth()->user()->id;
@@ -96,12 +85,6 @@ class ProjectsController extends Controller
 			$user_category = 6;
 			$points = DB::table('user_categories')->where('id', '=', "$user_category")->value('points');
 		}
-
-		/*
-		echo '<pre>';
-		var_dump(session());
-		echo '</pre>';
-		*/
 
 		//pick the next specimen; show() lands the user on the right field for their workflow
 		$pick = app(SpecimensController::class)->next_pick($project_id, $user_id);
@@ -232,7 +215,6 @@ class ProjectsController extends Controller
 			}
 		}
 
-
 		return redirect('/projects')->with('success', 'Project Created');
 	}
 
@@ -261,12 +243,10 @@ class ProjectsController extends Controller
 			Excel::import(new SpecimenImport, $request->file('file'));
 			//new/replaced specimens change specimens_count and possible_fields x specimens_count
 			$this->update_project_stats();
-			//return response()->json(['data'=>'Specimens imported successfully.',201]);
 			return redirect('projects/' . $request->project_id . '/specimens')->with('success', 'file was imported');
 		} catch (\Exception $ex) {
 			Log::info($ex);
 			echo $ex;
-			//return response()->json(['data'=>'Some error has occur.',400]);
 
 		}
 	}
@@ -281,7 +261,6 @@ class ProjectsController extends Controller
 		]); //returns the view with posts
 
 	}
-
 
 	public
 	function fields($project_id)
@@ -302,7 +281,6 @@ class ProjectsController extends Controller
 			}
 		}
 		$fields = $fields->whereNotIn('id', $to_remove);
-
 
 		return view('projects.fields')->with('project', $project)->with('fields', $fields);
 	}
@@ -360,8 +338,6 @@ class ProjectsController extends Controller
 		return redirect('projects/' . $project->id . '/fields')->with('success', $message);
 	}
 
-
-
 	/**
 	 * Display the specified resource.
 	 *
@@ -384,14 +360,11 @@ class ProjectsController extends Controller
 			$project->possible_fields;
 
 			$all_possible_fields = $project->specimens_count * $project->possible_fields;
-			//echo $all_possible_fields.'<br>';	
-			//echo $completed_fields.'<br>';
 			if ($all_possible_fields > 0) {
 
 				$completed_percent = $project->fields_completed / $all_possible_fields * 100;
 			} else
 				$completed_percent = 0;
-			//echo $completed_percent.'<br>';
 
 			$project->fields = $all_possible_fields;
 			$project->completed_percent = $completed_percent;
@@ -447,8 +420,6 @@ class ProjectsController extends Controller
 		return redirect('/project_edit/' . $id)->with('success', 'Project Updated');
 	}
 
-
-
 	public
 	function update_specimens($id)
 	{
@@ -463,7 +434,6 @@ class ProjectsController extends Controller
 
 		return view('projects.edit_specimens')->with('project', $project)->with('project_specimens', $project_specimens);
 
-		//return redirect( '/projects' )->with( 'success', 'Specimens updated' );
 	}
 
 	public
@@ -482,12 +452,8 @@ class ProjectsController extends Controller
 		$specimens = explode(PHP_EOL, $request->specimens);
 
 		foreach ($specimens as $specimen) {
-			//echo $specimen;
 			$specimen_image = DB::table('images')->where('CatalogNumber', '=', $specimen)->value('image_name');
-			//echo ' - '.$specimen_image; 
 			$specimens_per_sheet = substr_count($specimen_image, 'COI');
-			//echo ' - '.$specimens_per_sheet;
-			//echo '<br>';
 			$min_user_level = 6;
 			if ($specimens_per_sheet > 1) {
 				$min_user_level = 2;
@@ -501,7 +467,6 @@ class ProjectsController extends Controller
 
 		return redirect('/projects')->with('success', 'Specimens updated');
 	}
-
 
 	/**
 	 * Remove the specified resource from storage.

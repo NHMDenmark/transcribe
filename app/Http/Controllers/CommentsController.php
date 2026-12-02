@@ -25,11 +25,6 @@ class CommentsController extends Controller
      */
     public function index()
     {
-        //$posts = Post::all();
-        //return Post::where('title', 'Post Two')->get();
-        //$posts = DB::select('SELECT * FROM posts');
-        //$posts = Post::orderBy('title','desc')->take(1)->get();
-        //$posts = Post::orderBy('title','desc')->get();
 
         $groups = Comments::where( 'status', '=', 1 )->latest('created_at')->groupBy('specimen_id','field_id')->paginate(10);
 

@@ -14,7 +14,6 @@ class User_categoriesController extends Controller
 	function index()
 	{
 
-
 		$user_categories = User_categories::orderBy('points')->get();
 
 		$user_categor_dialogs = Dialogs::where('identifier', 'LIKE', 'user_category_%')->get();
@@ -27,8 +26,6 @@ class User_categoriesController extends Controller
 	function store(Request $request)
 	{
 
-		//		echo $request->user_category_id;
-
 		if ($request->user_category_id != '') {
 			$user_category = User_categories::find($request->user_category_id);
 		} else {
@@ -36,8 +33,6 @@ class User_categoriesController extends Controller
 		}
 
 		$user_category->category = $request->category;
-		//			$user_category->question = $request->question;
-		//			$user_category->text = $request->text;
 		$user_category->validations_required = $request->validations_required;
 		$user_category->points = $request->points;
 		$user_category->save();

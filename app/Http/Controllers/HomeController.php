@@ -13,7 +13,6 @@ class HomeController extends Controller
      */
     public function __construct()
     {
-        //$this->middleware('auth');
         $this->middleware(['auth', 'verified']);        
     }
 
@@ -26,7 +25,6 @@ class HomeController extends Controller
     {
         $user = Auth::user();
 
-        //        return view('home');
         return view('home', [
             'user' => $user,
         ]);

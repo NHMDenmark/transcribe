@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Models\Collaborative_fields;
 use App\Models\Fields;
 
-
 class UsersController extends Controller
 {
 	/**
@@ -18,7 +17,6 @@ class UsersController extends Controller
 	public
 	function __construct()
 	{
-		//$this->middleware( 'auth' );
 	}
 
 	public
@@ -36,7 +34,6 @@ class UsersController extends Controller
 		return view('users.index')->with('users', $users)->with('roles', config('roles.roles'));
 	}
 
-
 	public function update_user_counts($user_id = null)
 	{
 		app(\App\Services\UserCounts::class)->recount($user_id);
@@ -46,7 +43,6 @@ class UsersController extends Controller
 	{
 		app(\App\Services\WeeklyReport::class)->generate();
 	}
-
 
 	public
 
@@ -159,7 +155,7 @@ class UsersController extends Controller
 		return $this->redirectBackLocal($request);
 	}
 
-	//return to the page an action was triggered from (local paths only)
+	// return to the page an action was triggered from (local paths only)
 	private function redirectBackLocal(Request $request)
 	{
 		$return = $request->input('return');
@@ -318,11 +314,8 @@ class UsersController extends Controller
 		}
 		$collaborative_fields = Collaborative_fields::where('created_at', '>=', $start_date)->where('created_at', '<=', $end_date)->orderBy('id', 'DESC')->get();
 
-
-
 		return view('users.stats')->with('collaborative_fields', $collaborative_fields)->with('start_date', $start_date)->with('end_date', $end_date);
 	}
-
 
 	/** The columns of an exported submission. */
 	private function submission_export_row($c, array $projects): array

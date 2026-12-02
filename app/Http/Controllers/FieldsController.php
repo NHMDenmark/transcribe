@@ -22,7 +22,6 @@ class FieldsController extends Controller
     function show()
     {
 
-
         $fields = Fields::with('options')->orderBy('position')->get();
 
         $fields_dialogs = Dialogs::where('identifier', 'LIKE', 'fields_%')->get();
@@ -31,7 +30,6 @@ class FieldsController extends Controller
 
         return view('fields.show', compact('fields', 'fields_dialogs', 'api_schema'));
     }
-
 
     public function save_order(Request $request)
     {
@@ -56,8 +54,6 @@ class FieldsController extends Controller
     function save(Request $request)
     {
 
-        //		echo $request->field_id;
-
         if ($request->field_id != '') {
             $field = Fields::find($request->field_id);
         } else {
@@ -65,8 +61,6 @@ class FieldsController extends Controller
         }
 
         $field->name = $request->name;
-        //			$field->question = $request->question;
-        //			$field->text = $request->text;
         $field->type = $request->type;
         $field->explode_fields = $request->explode_fields;
         $field->explode_char = $request->explode_char;
@@ -120,7 +114,6 @@ class FieldsController extends Controller
 
         $field->projects()->syncWithoutDetaching(0);
 
-
         return redirect('/fields')->with('success', 'Form was submitted');
     }
 
@@ -158,7 +151,6 @@ class FieldsController extends Controller
 
             $json .= "]";
 
-
             $tree_field->option_values = $json;
             $tree_field->save();
         }
@@ -168,8 +160,6 @@ class FieldsController extends Controller
     {
         $field_id = $request->field_id;
         $values = Specify_fields::where('field_id', '=', $field_id)->distinct()->pluck('value')->toArray();
-
-        //print_r($values);
 
         $values = implode($values, ';');
 
@@ -237,10 +227,6 @@ public function api_field_edit(Request $request)
 
     return redirect()->back()->with('success', 'Mapping saved.');
 }
-
-
-
-
 
     public function getTableRanks(Request $request, $tableName)
     {
@@ -393,7 +379,6 @@ public function api_field_edit(Request $request)
                     'relatedModel' => $rel['relatedModelName'] ?? '',
                 ];
             }
-
 
             break;
         }

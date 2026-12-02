@@ -18,7 +18,6 @@ class DialogsController extends Controller
      */
     public function __construct()
     {
-        //        $this->middleware('auth', ['except' => ['index', 'show']]);
         $this->middleware('auth');
     }
 
@@ -70,7 +69,6 @@ class DialogsController extends Controller
             $dialog->user_id = auth()->user()->id;
             $dialog->save();
         }
-
 
         return redirect()->back()->with('success', 'Dialog submitted');
     }

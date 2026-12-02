@@ -24,7 +24,6 @@ class ValidationController extends Controller
 
 	function __construct()
 	{
-		//$this->middleware('auth', ['except' => ['index', 'show', 'store', 'autocomplete']]);
 		$this->middleware('auth', ['except' => ['validated_json', 'autovalidate']]);
 	}
 
@@ -157,7 +156,6 @@ public function index(Request $request)
 		$valid_field->save();
 		$inserted_id = $valid_field->id;
 
-
 		//altera o status das respostas coincidentes para aceite
 		Collaborative_fields::where([
 			['status', '>', 0],
@@ -194,8 +192,6 @@ public function index(Request $request)
 	public function autovalidate_this($specimen_id)
 	{
 
-		//$data = Collaborative_fields::where( 'status', '=', 1 )->where('specimen_id', '=', $specimen_id)->groupBy( 'specimen_id', 'field_id', 'position', 'value' )->get()->toarray();
-
 		$data = Collaborative_fields::groupBy('specimen_id', 'field_id', 'position', 'value', 'project_id')->selectRaw('specimen_id, field_id, position, value, project_id, sum(points) as sumpoints')->where('status', '=', 1)->where('specimen_id', '=', $specimen_id)->having('sumpoints', '>=', 60)->get()->toarray();
 
 		foreach ($data as $record) {
@@ -210,60 +206,18 @@ public function index(Request $request)
 	{
 		ini_set('max_execution_time', 0); //0=NOLIMIT		
 
-		/*
-		$data = Collaborative_fields::where( 'status', '=', 1 )->groupBy( 'specimen_id', 'field_id', 'position', 'value' )->orderBy('specimen_id', 'field_id', 'position', 'value' )->get()->toarray();
-		echo '<pre>' ;
-				print_r($data);
-		echo '</pre>' ;
-
-		foreach ( $data as $record ) {
-
-			echo '<pre>' ;
-				print_r($record);
-				echo '</pre>' ;
-				
-				echo $record['value'].'<br>';
-			
-			$sumpoints = Collaborative_fields::where( 'specimen_id', '=', $record[ 'specimen_id' ] )->where( 'field_id', '=', $record[ 'field_id' ] )->where( 'position', '=', $record[ 'position' ] )->where( 'value', 'like', $record[ 'value' ] )->where( 'status', '>=', 1 )->sum( 'points' );
-
-			//echo $sumpoints;
-
-			if ( $sumpoints >= 60 ) {
-			
-				$this->store( $record, 'system' );
-			}		
-*/
-
-
-		//		$data = Collaborative_fields::groupBy( 'specimen_id', 'field_id', 'position', DB::raw('TRIM(TRAILING "." FROM value)') )->selectRaw('specimen_id, field_id, position, TRIM(TRAILING "." FROM value) as value, sum(points) as sumpoints')->where('status', '=', 1)->having('sumpoints', '>=', 60)->get()->toarray();
-
 		$data = Collaborative_fields::groupBy('specimen_id', 'field_id', 'position', 'value', 'project_id')->selectRaw('specimen_id, field_id, position, value, project_id, sum(points) as sumpoints')->where('status', '=', 1)->having('sumpoints', '>=', 60)->get()->toarray();
 
-		/*
-		echo '<pre>' ;
-				print_r($data);
-		echo '</pre>' ;
-*/
 		foreach ($data as $record) {
-
-			/*
-			echo '<pre>' ;
-				print_r($record);
-				echo '</pre>' ;
-				
-				echo $record['value'].'<br>';
-			*/
 
 			$this->store($record, 'system');
 		}
-		//		return response()->json($result);
 	}
 
 	public
 
 	function promote_users($validation_id = null)
 	{
-		//			echo $validation_id;
 
 		if($validation_id == null)
 		{
@@ -273,13 +227,6 @@ public function index(Request $request)
 		{
 			$user_ids = Collaborative_fields::where('status', '=', 2)->where('validation_id', '=', $validation_id)->pluck('user_id');
 		}
-
-
-
-		/*			echo '<pre>';
-					print_r($user_ids);
-					echo '</pre>';
-		*/
 
 		foreach ($user_ids as $user_id) {
 
@@ -298,20 +245,9 @@ public function index(Request $request)
 				$user->submitted = $count_submitted;
 				$user->save();
 
-
-
-
 				$levels = User_categories::where('id', '!=', 0)->where('points', '>', $user->user_categories->points)->get();
 
-				/*
-				echo '<pre>';
-				print_r($levels);
-				echo '</pre>';
-				*/
-
-
 				foreach ($levels as $level) {
-					//$level->validations_required.'<br>';
 					if ($count_valid >= $level->validations_required) {
 						$user->category = $level->id;
 					}
@@ -321,10 +257,7 @@ public function index(Request $request)
 		}
 		//check how many valid answers an user has to promote to following level.
 
-
 	}
-
-
 
 	//there were some incorrect procedures for validations along the way.
 	//this function is to make new validations based on what was considered validated before 
@@ -336,12 +269,10 @@ public function index(Request $request)
 
 		$validated_fileds = Validate_fields::whereRaw('id in (select max(id) from validated_fields group by specimen_id, field_id,position)')->get()->toarray();
 
-
 		foreach ($validated_fileds as $validated_field) {
 			$this->store($validated_field);
 		}
 	}
-
 
 	function validated_json(Request $request)
 	{
@@ -364,7 +295,6 @@ public function index(Request $request)
 		return response()->json($validated);
 	}
 
-
 	function validated_csv(Request $request)
 	{
 		$start_id = 0;
@@ -385,9 +315,7 @@ public function index(Request $request)
 		$key_order = ['id', 'specimen_id', 'field_id', 'field_name', 'position', 'value', 'status', 'user_id', 'created_at', 'updated_at'];
 		$validated = $validated->sortKeysUsing('strnatcasecmp');
 
-
 		$validated = $validated->toArray();
-
 
 		// Write data to CSV
 		$csvFileName = 'validated_values.csv';
@@ -404,7 +332,6 @@ public function index(Request $request)
 		// Download the CSV file
 		return Response::download(public_path($csvFileName))->deleteFileAfterSend(true);
 	}
-
 
 	/**
 	 * Sets a validated value aside (status 7): one that is waiting to be sent, or whose last attempt
