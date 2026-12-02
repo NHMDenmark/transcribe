@@ -12,6 +12,7 @@ All notable changes to this project are documented here.
 - Durations (the *time spent* column, the sync history) are whole, non-negative seconds under Carbon 3 as before.
 
 ### Fixed
+- Debug output (`echo` and `print_r`) in the automatic validation that runs after every submission, and in the *re-evaluate validation* page, is gone: it was written into the response of whoever submitted, before the redirect.
 - The class in `FieldsController.php` is now spelled `FieldsController` (it was `fieldsController`, which Composer reported as not matching its file name).
 
 ### Upgrading from 1.1.0

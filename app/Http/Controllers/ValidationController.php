@@ -197,14 +197,9 @@ public function index(Request $request)
 	public function autovalidate_this($specimen_id)
 	{
 
-		echo $specimen_id . '<br>';
 		//$data = Collaborative_fields::where( 'status', '=', 1 )->where('specimen_id', '=', $specimen_id)->groupBy( 'specimen_id', 'field_id', 'position', 'value' )->get()->toarray();
 
 		$data = Collaborative_fields::groupBy('specimen_id', 'field_id', 'position', 'value', 'project_id')->selectRaw('specimen_id, field_id, position, value, project_id, sum(points) as sumpoints')->where('status', '=', 1)->where('specimen_id', '=', $specimen_id)->having('sumpoints', '>=', 60)->get()->toarray();
-
-		echo '<pre>';
-		print_r($data);
-		echo '</pre>';
 
 		foreach ($data as $record) {
 			$this->store($record, 'system');
@@ -346,10 +341,6 @@ public function index(Request $request)
 
 
 		foreach ($validated_fileds as $validated_field) {
-			echo '<pre>';
-			print_r($validated_field);
-			echo '</pre>';
-
 			$this->store($validated_field);
 		}
 	}

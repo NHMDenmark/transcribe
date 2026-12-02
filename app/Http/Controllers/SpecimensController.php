@@ -497,13 +497,8 @@ class SpecimensController extends Controller
 		$row->project_id = $own->project_id ?? ($data['project_id'] ?? null);
 		$row->save();
 
-		// same follow-up as a normal submission (autovalidate_this prints debug output: discard it)
-		ob_start();
-		try {
-			app(ValidationController::class)->autovalidate_this($data['specimen_id']);
-		} finally {
-			ob_end_clean();
-		}
+		// same follow-up as a normal submission
+		app(ValidationController::class)->autovalidate_this($data['specimen_id']);
 		app(ProjectsController::class)->update_project_stats(app(\App\Services\ProjectStats::class)->projectsOfSpecimen($data['specimen_id']));
 		app(UsersController::class)->update_user_counts($user_id);
 
