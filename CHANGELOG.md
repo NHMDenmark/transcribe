@@ -15,6 +15,9 @@ All notable changes to this project are documented here.
 - Debug output (`echo` and `print_r`) in the automatic validation that runs after every submission, and in the *re-evaluate validation* page, is gone: it was written into the response of whoever submitted, before the redirect.
 - The class in `FieldsController.php` is now spelled `FieldsController` (it was `fieldsController`, which Composer reported as not matching its file name).
 
+### Removed
+- Code nobody used: empty controller stubs, methods without a route, three views, routes that pointed to methods that do not exist (`/ingest_validated`, `create`/`edit`/`update` of user categories), unused `use` statements, commented-out code (including HTML comments that were sent to every browser), and the Laravel broadcasting leftovers (`BroadcastServiceProvider`, `routes/channels.php`, `config/broadcasting.php`, the `BROADCAST_DRIVER` and `PUSHER_*` lines of `.env.example`). No behaviour changes.
+
 ### Upgrading from 1.1.0
 ```
 git pull
