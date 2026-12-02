@@ -15,7 +15,7 @@ use App\Models\Fields_mapping;
 
 use DB;
 
-class fieldsController extends Controller
+class FieldsController extends Controller
 {
     public
 

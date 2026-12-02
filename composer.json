@@ -12,14 +12,14 @@
     "license": "Apache-2.0",
     "require":
     {
-        "php": "^8.2",
+        "php": "^8.3",
         "doctrine/inflector": "^2.1",
         "guzzlehttp/guzzle": "^7.2",
-        "laravel/framework": "^10.10",
-        "laravel/sanctum": "^3.3",
+        "laravel/framework": "^13.0",
+        "laravel/sanctum": "^4.0",
         "laravel/socialite": "^5.25",
-        "laravel/tinker": "^2.8",
-        "laravel/ui": "^4.5",
+        "laravel/tinker": "^3.0",
+        "laravel/ui": "^4.6",
         "maatwebsite/excel": "^3.1"
     },
     "require-dev":
@@ -29,8 +29,8 @@
         "laravel/pint": "^1.0",
         "laravel/sail": "^1.18",
         "mockery/mockery": "^1.4.4",
-        "nunomaduro/collision": "^7.0",
-        "phpunit/phpunit": "^10.1",
+        "nunomaduro/collision": "^8.0",
+        "phpunit/phpunit": "^12.0",
         "spatie/laravel-ignition": "^2.0"
     },
     "autoload":
@@ -92,7 +92,7 @@
             "php-http/discovery": true
         },
         "platform": {
-            "php": "8.2.0"
+            "php": "8.3.0"
         }
     },
     "minimum-stability": "stable",

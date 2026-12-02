@@ -33,7 +33,7 @@ class RolePermissionsTest extends TestCase
         return $user;
     }
 
-    private function project(User $creator = null): Project
+    private function project(?User $creator = null): Project
     {
         $project = new Project();
         $project->name = 'P' . uniqid();

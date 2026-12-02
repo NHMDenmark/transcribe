@@ -16,7 +16,7 @@ This guide installs the platform on a Linux server from nothing, and explains wh
 
 | | |
 |---|---|
-| PHP | 8.2 or 8.3 (the libraries this version locks do not support PHP 8.4 yet), with the extensions `mbstring`, `xml` (dom), `curl`, `zip`, `gd`, `mysql` (pdo_mysql), `fileinfo`, `tokenizer`, `openssl` |
+| PHP | 8.3 or newer (8.4 recommended; tested on 8.3 and 8.4), with the extensions `mbstring`, `xml` (dom), `curl`, `zip`, `gd`, `mysql` (pdo_mysql), `fileinfo`, `tokenizer`, `openssl` |
 | Database | MySQL 8.0 or newer (or a MariaDB that is compatible with it) |
 | Composer | 2.x, to install the PHP libraries |
 | Node.js and npm | only to build the stylesheet and scripts (`npm run build`); they can be on another machine, see [Updating](#8-updating) |
@@ -249,7 +249,7 @@ npm install && npm run build
 | A login that does nothing, or a "page expired" | `APP_URL` is not `https://…` behind a proxy that forces https, or `TRUST_PROXIES` is empty (section 6) |
 | An upload fails, a photo does not save | the web server user cannot write to the folder, or SELinux refuses (section 5); `storage/logs/laravel.log` names the folder |
 | Error 500 and no message | `storage` or `bootstrap/cache` is not writable; set `APP_DEBUG=true` for a minute on a private server, never in public |
-| `composer install` says your PHP version does not satisfy a package | PHP 8.4 or newer: use PHP 8.2 or 8.3 (section 2) |
+| `composer install` says your PHP version does not satisfy a package | PHP older than 8.3: this version needs PHP 8.3 or newer (section 2) |
 | Asking for a new password gives error 500 ("An email must have a From") | `MAIL_FROM_ADDRESS` is empty in `.env` |
 | The pages have no style | `public/build` is missing: `npm install && npm run build` |
 | "Class … not found" after an update | `composer install` was not run |

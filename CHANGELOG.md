@@ -4,6 +4,26 @@ All notable changes to this project are documented here.
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **Laravel 13** (was Laravel 10, which no longer receives security fixes). **PHP 8.3 or newer is now required** (8.4 recommended); PHP 8.2 stops receiving security fixes at the end of 2026. Sanctum 4, Tinker 3 and Carbon 3 come with it; `composer audit` reports no advisories.
+- Uploaded images that are validated as `image` (project cover, site logo) no longer accept SVG files, as in Laravel 12 and later: an SVG can carry scripts. JPEG, PNG, GIF, WebP and so on are unchanged.
+- Durations (the *time spent* column, the sync history) are whole, non-negative seconds under Carbon 3 as before.
+
+### Fixed
+- The class in `FieldsController.php` is now spelled `FieldsController` (it was `fieldsController`, which Composer reported as not matching its file name).
+
+### Upgrading from 1.1.0
+```
+git pull
+composer install --no-dev --optimize-autoloader
+php artisan optimize:clear
+```
+Check `php -v` first: it must be 8.3 or newer. No database migration is needed.
+
+---
+
 ## [1.1.0] — 2026-12-02
 
 ### Added

@@ -16,7 +16,7 @@ A web platform where volunteers and staff transcribe the labels of natural histo
 
 ## Install
 
-PHP 8.2 or 8.3, MySQL 8+ (MariaDB 10.4+ also works), Composer, and Node.js (only to build the stylesheet).
+PHP 8.3 or newer, MySQL 8+ (MariaDB 10.4+ also works), Composer, and Node.js (only to build the stylesheet).
 
 ```bash
 git clone <repository-url> transcription && cd transcription

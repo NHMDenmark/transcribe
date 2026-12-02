@@ -31,6 +31,6 @@ class SyncRun extends Model
     /** How long it took, in seconds; null while it runs. */
     public function seconds(): ?int
     {
-        return $this->finished_at ? $this->started_at->diffInSeconds($this->finished_at) : null;
+        return $this->finished_at ? (int) abs($this->started_at->diffInSeconds($this->finished_at)) : null;
     }
 }

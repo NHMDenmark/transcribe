@@ -14,7 +14,6 @@ use App\Models\User_categories;
 use App\Models\Language;
 use App\Models\Setting;
 use App\Services\DialogTextRepository;
-use Laravel\Sanctum\Sanctum;
 
 
 class AppServiceProvider extends ServiceProvider
@@ -24,13 +23,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // This app ships its own personal_access_tokens migration
-        // (database/migrations/..._create_personal_access_tokens_table.php,
-        // reverse-engineered from the existing schema); without this,
-        // Sanctum's bundled migration of the same table collides with it
-        // ("Base table or view already exists") the moment `migrate` is run
-        // against a genuinely empty database.
-        Sanctum::ignoreMigrations();
+        // (This app ships its own personal_access_tokens migration. Sanctum 4 no longer loads its
+        // own, so nothing needs to be switched off here any more.)
 
         // Shared singleton so this and the get_dialogs()/get_dialogs_html()/
         // get_dialogs_simple() helpers (app/helpers.php) query the dialogs

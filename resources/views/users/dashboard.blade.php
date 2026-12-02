@@ -240,7 +240,7 @@ if (!function_exists('status_translate')) {
                                     <td data-col="time_spent" class="<?php echo trim($hide('time_spent')); ?>">
                                         <?php
                                         if ($collaborative_field->displayed_at) {
-                                            $seconds = max(0, \Carbon\Carbon::parse($collaborative_field->displayed_at)->diffInSeconds($collaborative_field->created_at, false));
+                                            $seconds = max(0, (int) \Carbon\Carbon::parse($collaborative_field->displayed_at)->diffInSeconds($collaborative_field->created_at, false));
                                             echo intdiv($seconds, 60) . ':' . str_pad($seconds % 60, 2, '0', STR_PAD_LEFT);
                                         }
                                         ?>

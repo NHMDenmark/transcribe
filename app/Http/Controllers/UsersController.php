@@ -357,7 +357,7 @@ class UsersController extends Controller
 	/** The columns of an exported submission. */
 	private function submission_export_row($c, array $projects): array
 	{
-		$seconds = $c->displayed_at ? max(0, \Carbon\Carbon::parse($c->displayed_at)->diffInSeconds($c->created_at, false)) : null;
+		$seconds = $c->displayed_at ? max(0, (int) \Carbon\Carbon::parse($c->displayed_at)->diffInSeconds($c->created_at, false)) : null;
 
 		return [
 			'id' => $c->id,

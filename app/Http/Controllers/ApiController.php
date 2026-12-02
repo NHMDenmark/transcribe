@@ -1325,7 +1325,7 @@ class ApiController extends Controller
     /**
      * Executes a cURL request. Sends POST if payload is provided, GET otherwise.
      */
-    private function executeCurl($url, $payload = null, $cookie_file, $headers)
+    private function executeCurl($url, $payload, $cookie_file, $headers)
     {
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);

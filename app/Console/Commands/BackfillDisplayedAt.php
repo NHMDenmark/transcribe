@@ -33,7 +33,7 @@ class BackfillDisplayedAt extends Command
 
             DB::transaction(function () use ($clusters, $maxGap, $dry, &$prevEnd, &$filled, &$clustersFilled, &$tooLongOrFirst, &$durations) {
                 foreach ($clusters as $cluster) {
-                    $gap = $prevEnd === null ? null : $cluster['start']->diffInSeconds($prevEnd);
+                    $gap = $prevEnd === null ? null : self::secondsBetween($cluster['start'], $prevEnd);
                     $estimable = $gap !== null && $gap > 0 && $gap <= $maxGap;
 
                     if ($estimable) {
@@ -68,6 +68,12 @@ class BackfillDisplayedAt extends Command
         return self::SUCCESS;
     }
 
+    /** Whole seconds between two moments, whichever comes first (Carbon 3's diffInSeconds is signed and fractional). */
+    private static function secondsBetween(Carbon $a, Carbon $b): int
+    {
+        return (int) abs($a->diffInSeconds($b));
+    }
+
     /** One user's submissions in time order: start/end of each, plus ids still missing displayed_at. */
     private function clusters($userId): \Generator
     {
@@ -83,7 +89,7 @@ class BackfillDisplayedAt extends Command
         foreach ($rows as $row) {
             $at = Carbon::parse($row->created_at);
 
-            if ($current && $current['specimen'] === $row->specimen_id && $at->diffInSeconds($current['end']) <= self::SAME_SUBMIT_SECONDS) {
+            if ($current && $current['specimen'] === $row->specimen_id && self::secondsBetween($at, $current['end']) <= self::SAME_SUBMIT_SECONDS) {
                 $current['end'] = $at;
             } else {
                 if ($current) {
