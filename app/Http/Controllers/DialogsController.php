@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
 
 use App\Models\Language;
 use App\Models\Dialogs;
@@ -101,30 +100,11 @@ class DialogsController extends Controller
      */
     public function update(Request $request)
     {
-        // Handle File Upload
-        // Create dialog
         $dialog = Dialogs::find($request->id);
-
-        // Check for correct user
-        /*
-        if(auth()->user()->permissions > 0){
-            return redirect('/dialogs')->with('error', 'Unauthorized Page');
-        }
-		*/
-
         $dialog->text = $request->editval;
 
         $dialog->save();
 
         return redirect()->back()->with('success', 'Dialog updated');
-    }
-
-    function build_all_missing_dialogs(){
-        $routeCollection = Route::getRoutes();
-
-        foreach ($routeCollection as $value) {
-            echo $value->getPath();
-
-        }        
     }
 }

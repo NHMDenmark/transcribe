@@ -9,7 +9,7 @@ class RecountUsers extends Command
 {
     protected $signature = 'platform:recount-users';
 
-    protected $description = 'Recount the submissions of every contributor (scheduled every night)';
+    protected $description = 'Recount the submissions of every contributor and move them up a level when they reach it (scheduled every night)';
 
     public function handle(UserCounts $counts): int
     {

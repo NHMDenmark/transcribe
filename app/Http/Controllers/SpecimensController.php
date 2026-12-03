@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Specimen;
 use App\Models\Collaborative_fields;
-use App\Models\Autocompletefields;
 use App\Models\Validate_fields;
 use App\Models\Specify_fields;
 use App\Models\User;
@@ -13,6 +12,10 @@ use App\Models\Project;
 use App\Models\User_categories;
 use App\Models\Comments;
 use App\Models\Fields;
+use App\Services\AutoValidation;
+use App\Services\NextPick;
+use App\Services\ProjectStats;
+use App\Services\UserCounts;
 
 use Illuminate\Support\Facades\Mail;
 
@@ -379,12 +382,7 @@ class SpecimensController extends Controller
 
 		$this_specimen_id = $specimen_id;
 
-		//autovalidate pendig submitted contributions
-		app(ValidationController::class)->autovalidate_this($this_specimen_id);
-		//update project stats
-		app(ProjectsController::class)->update_project_stats(app(\App\Services\ProjectStats::class)->projectsOfSpecimen($specimen_id));
-		//update user counts
-		app(UsersController::class)->update_user_counts($user_id);
+		$this->afterSubmission($this_specimen_id, $user_id);
 
 		//pick where to send the user next.
 		// single mode: finish the outstanding fields of the current specimen first
@@ -394,7 +392,7 @@ class SpecimensController extends Controller
 		if (field_view_for($project) === 'single' && !empty(outstanding_fields_for($this_specimen_id, $project, $user_id))) {
 			$specimen_id = $this_specimen_id;
 		} else {
-			$pick = $this->next_pick($project_id, $user_id);
+			$pick = app(NextPick::class)->for($project_id);
 			$specimen_id = $pick['specimen_id'] ?? '';
 		}
 		//land the user on the correct field via show() (bare specimen URL)
@@ -471,12 +469,17 @@ class SpecimensController extends Controller
 		$row->project_id = $own->project_id ?? ($data['project_id'] ?? null);
 		$row->save();
 
-		// same follow-up as a normal submission
-		app(ValidationController::class)->autovalidate_this($data['specimen_id']);
-		app(ProjectsController::class)->update_project_stats(app(\App\Services\ProjectStats::class)->projectsOfSpecimen($data['specimen_id']));
-		app(UsersController::class)->update_user_counts($user_id);
+		$this->afterSubmission($data['specimen_id'], $user_id);
 
 		return response()->json(['ok' => true]);
+	}
+
+	/** What follows every submission: validate what now has enough agreement, then refresh the figures it changes. */
+	private function afterSubmission($specimen_id, $user_id): void
+	{
+		app(AutoValidation::class)->forSpecimen($specimen_id);
+		app(ProjectStats::class)->update(app(ProjectStats::class)->projectsOfSpecimen($specimen_id));
+		app(UserCounts::class)->recount($user_id);
 	}
 
 	public
@@ -485,20 +488,7 @@ class SpecimensController extends Controller
 
 	{
 
-		/*
-				$data = Autocompletefields::select( "value as name" )->limit( 6 )->where( [
-					[ "value", "LIKE", "%{$request->input('query')}%" ],
-					[ "field_id", "=", "$request->id" ]
-				] )->get()->toArray();
-		*/
-		if (Auth::check()) {
-			$user_id = auth()->user()->id;
-			$points = auth()->user()->user_categories->points;
-			$user_category = auth()->user()->category;
-		} else {
-			$user_id = session()->getId();
-			$user_category = 6;
-		}
+		$user_id = Auth::check() ? auth()->user()->id : session()->getId();
 
 		$query = $request->input('query');
 
@@ -555,120 +545,6 @@ class SpecimensController extends Controller
 			}
 		}
 		return $finalarray;
-	}
-
-	/*
-	 * Choose the next specimen the user should work on in a project.
-	 *
-	 * Works at (specimen, field) granularity and returns
-	 * ['specimen_id' => ..., 'field_id' => ...] for the first outstanding
-	 * combination, or [] when the user has nothing left to do in this project.
-	 * Both the "one field at a time" and "all fields on one screen" workflows
-	 * only use ['specimen_id']; the exact field to land on is resolved by
-	 * show() (see outstanding_fields_for()).
-	 *
-	 * A combination is outstanding when the field belongs to the project, is
-	 * within the user's level and not banned by them, and the pair is neither
-	 * validated, nor imported from Specify, nor already submitted by the user.
-	 * Combinations with pending contributions from other users come first so
-	 * consensus is reached sooner.
-	 */
-	public function next_pick($project_id, $user_id)
-	{
-		if (Auth::check()) {
-			$user_id = auth()->user()->id;
-			$user_points = auth()->user()->visibilityPoints();
-		} else {
-			$user_id = session()->getId();
-			$user_points = User_categories::min('points');
-		}
-
-		$project = Project::find($project_id);
-		if (!$project) {
-			return array();
-		}
-
-		//specimens of this project available at the user's level
-		$project_specimens = Specimen::where('project_id', '=', $project_id)->whereHas('min_user_category', function ($query) use ($user_points) {
-			$query->where('points', '<=', $user_points);
-		})->orderBy('id', 'asc')->pluck('specimen_id')->toArray();
-		if (empty($project_specimens)) {
-			return array();
-		}
-
-		//fields of this project the user may work on (level / not banned), in field order
-		$project_field_ids = project_fields_for_user($project, $user_id);
-		if (empty($project_field_ids)) {
-			return array();
-		}
-
-		//build the set of specimen*field combinations that are already resolved for this user:
-		// - validated within the platform
-		// - already provided by the Specify import
-		// - already submitted by this user
-		$done = array();
-		foreach (
-			Validate_fields::where('status', '=', 1)
-				->whereIn('specimen_id', $project_specimens)
-				->whereIn('field_id', $project_field_ids)
-				->get(['specimen_id', 'field_id']) as $row
-		) {
-			$done[$row->specimen_id . '*' . $row->field_id] = true;
-		}
-		foreach (
-			Specify_fields::where('status', '>', 0)
-				->whereIn('specimen_id', $project_specimens)
-				->whereIn('field_id', $project_field_ids)
-				->where('value', '!=', '')
-				->where('value', '!=', '_')
-				->get(['specimen_id', 'field_id']) as $row
-		) {
-			$done[$row->specimen_id . '*' . $row->field_id] = true;
-		}
-		foreach (
-			Collaborative_fields::where('user_id', '=', $user_id)
-				->where('status', '>', 0)
-				->whereIn('specimen_id', $project_specimens)
-				->whereIn('field_id', $project_field_ids)
-				->get(['specimen_id', 'field_id']) as $row
-		) {
-			$done[$row->specimen_id . '*' . $row->field_id] = true;
-		}
-
-		//combinations skipped by this user during this session (see show())
-		$visited = session()->get('visited_specimen') ?: array();
-		$is_visited = function ($specimen_id, $field_id) use ($visited) {
-			return in_array($specimen_id . '*' . $field_id, $visited)
-				|| in_array($specimen_id . '*%', $visited);
-		};
-
-		//priority: combinations with pending contributions from other users (so consensus is reached sooner)
-		foreach (
-			Collaborative_fields::where('status', '=', 1)
-				->where('user_id', '!=', $user_id)
-				->whereIn('specimen_id', $project_specimens)
-				->whereIn('field_id', $project_field_ids)
-				->orderBy('specimen_id')
-				->get(['specimen_id', 'field_id']) as $row
-		) {
-			$combo = $row->specimen_id . '*' . $row->field_id;
-			if (!isset($done[$combo]) && !$is_visited($row->specimen_id, $row->field_id)) {
-				return array('specimen_id' => $row->specimen_id, 'field_id' => $row->field_id);
-			}
-		}
-
-		//otherwise: first specimen*field with no contribution yet
-		foreach ($project_specimens as $specimen_id) {
-			foreach ($project_field_ids as $field_id) {
-				$combo = $specimen_id . '*' . $field_id;
-				if (!isset($done[$combo]) && !$is_visited($specimen_id, $field_id)) {
-					return array('specimen_id' => $specimen_id, 'field_id' => $field_id);
-				}
-			}
-		}
-
-		//nothing left for this user
-		return array();
 	}
 
 	public function submit_comment(Request $request)

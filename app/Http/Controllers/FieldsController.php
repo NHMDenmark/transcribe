@@ -7,8 +7,6 @@ use App\Models\Fields;
 use App\Models\Field_options;
 use App\Models\Collaborative_fields;
 use App\Models\Validate_fields;
-use App\Models\Fields_trees;
-use App\Models\Specify_fields;
 use App\Models\Dialogs;
 use App\Models\Language;
 use App\Models\Fields_mapping;
@@ -122,48 +120,6 @@ class FieldsController extends Controller
         $field = Fields::find($request->field_id)->delete();
 
         return response()->json(['message' => ' Field was deleted']);
-    }
-
-    public function get_children($id_tree, $parent_id, $json)
-    {
-
-        $children_query = Fields_trees::where('parent_id', '=', $parent_id)->where('id_tree', '=', $id_tree)->get();
-        foreach ($children_query as $row) {
-            $children = '{label: "' . str_replace('"', ' ', $row->value) . '",value: "' . $row->id_field . '",children:[';
-            $json = $json . $children;
-            $json = $this->get_children($id_tree, $row->id_field, $json);
-            $json .= "]},";
-        }
-        return $json;
-    }
-
-    public function update_tree_options()
-    {
-        ini_set('max_execution_time', 0); //0=NOLIMIT		
-
-        $tree_fields = Fields::where('type', '=', 'tree')->get();
-
-        foreach ($tree_fields as $tree_field) {
-            //geography tree field options
-            $json = "[";
-            $json = $this->get_children($tree_field->id, 1, $json);
-            $json = str_replace(',children:[]}', '}', $json);
-
-            $json .= "]";
-
-            $tree_field->option_values = $json;
-            $tree_field->save();
-        }
-    }
-
-    public function fill_options_from_current(Request $request)
-    {
-        $field_id = $request->field_id;
-        $values = Specify_fields::where('field_id', '=', $field_id)->distinct()->pluck('value')->toArray();
-
-        $values = implode($values, ';');
-
-        return $values;
     }
 
 public function api_field_edit(Request $request)

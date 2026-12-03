@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\ValidationController;
+use App\Services\AutoValidation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Debug output (print_r, echo) in a controller is written into the response of whoever triggered it, ahead of the
+ * Debug output (print_r, echo) written during a request ends up in the response of whoever triggered it, ahead of the
  * redirect or the JSON. The automatic validation that follows every submission must stay silent.
  */
 class NoDebugOutputTest extends TestCase
@@ -18,7 +18,7 @@ class NoDebugOutputTest extends TestCase
     {
         ob_start();
         try {
-            app(ValidationController::class)->autovalidate_this(123456);
+            app(AutoValidation::class)->forSpecimen(123456);
         } finally {
             $printed = ob_get_clean();
         }

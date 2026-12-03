@@ -48,9 +48,7 @@ Route::group(['middleware' => ['auth.or.public']], function() //login required, 
 {
 
 Route::middleware('can:manage-users')->group(function () {
-    Route::get('/update_user_counts', [App\Http\Controllers\UsersController::class, 'update_user_counts']);
     Route::get('/users', [App\Http\Controllers\UsersController::class, 'index']);
-    Route::get('/users_weekly_report', [App\Http\Controllers\UsersController::class, 'weekly_report']);
     Route::post('/user_edit', [App\Http\Controllers\UsersController::class, 'save']);
     Route::post('/user_anonymize', [App\Http\Controllers\UsersController::class, 'anonymize']);
     Route::resource('user_categories', App\Http\Controllers\User_categoriesController::class)->only(['index', 'store', 'destroy']);
@@ -103,7 +101,6 @@ Route::post('/import', [App\Http\Controllers\ProjectsController::class, 'import'
 Route::get('/projects/{project_id}/specimens', [App\Http\Controllers\ProjectsController::class, 'specimens'])->name('specimens');
 Route::get('/projects/{project_id}/fields', [App\Http\Controllers\ProjectsController::class, 'fields'])->name('fields');
 Route::post('/project_update_fields', [App\Http\Controllers\ProjectsController::class, 'update_fields'])->name('update_fields');
-Route::get('/update_project_stats', [App\Http\Controllers\ProjectsController::class, 'update_project_stats'])->middleware('can:manage-users');
 
 Route::get('projects/{project_id}/{id}/{field?}/', [App\Http\Controllers\SpecimensController::class, 'show'])->name('show');
 Route::post('store_user_response', [App\Http\Controllers\SpecimensController::class, 'store'])->name('store');
@@ -115,7 +112,6 @@ Route::middleware('can:edit-dialogs')->group(function () {
     Route::post('editdialog', [App\Http\Controllers\DialogsController::class, 'update']);
     Route::post('editdialog_inline', [App\Http\Controllers\DialogsController::class, 'store']);
     Route::get('dialog_values/{identifier}', [App\Http\Controllers\DialogsController::class, 'values']);
-    Route::get('build_all_missing_dialogs', [App\Http\Controllers\DialogsController::class, 'build_all_missing_dialogs']);
 });
 
 Route::middleware('can:manage-fields')->group(function () {
@@ -125,8 +121,6 @@ Route::middleware('can:manage-fields')->group(function () {
     Route::post('/fields_sort', [App\Http\Controllers\FieldsController::class, 'save_order']);
     Route::get('/field_submitted_values/{id}', [App\Http\Controllers\FieldsController::class, 'submitted_values']);
     Route::post('/field_delete', [App\Http\Controllers\FieldsController::class, 'delete_field']);
-    Route::get('/update_tree_options', [App\Http\Controllers\FieldsController::class, 'update_tree_options']);
-    Route::get('/fill_options_from_current', [App\Http\Controllers\FieldsController::class, 'fill_options_from_current']);
 
     Route::get('/api_get-table-ranks/{table}', [App\Http\Controllers\FieldsController::class, 'getTableRanks']);
     Route::get('/api_get-table-required-fields/{table}',
@@ -151,9 +145,7 @@ Route::get('comments', [App\Http\Controllers\CommentsController::class, 'index']
 Route::middleware('can:run-sync')->group(function () {
     Route::get('/sync-runs', [App\Http\Controllers\SyncRunsController::class, 'index']);
     Route::get('/sync-runs/{run}', [App\Http\Controllers\SyncRunsController::class, 'show']);
-    Route::get('/validate/autovalidate', [App\Http\Controllers\ValidationController::class, 'autovalidate']);
     Route::get('/validate/manual/{id?}', [App\Http\Controllers\ApiController::class, 'ingest_validated_nested']);
-    Route::get('/validate/reevaulate_validation', [App\Http\Controllers\ValidationController::class, 'reevaulate_validation']);
 
     Route::get('/validated/json', [App\Http\Controllers\ValidationController::class, 'validated_json']);
     Route::get('/validated/csv', [App\Http\Controllers\ValidationController::class, 'validated_csv']);
@@ -164,12 +156,6 @@ Route::get('/validated', [App\Http\Controllers\ValidationController::class, 'ind
 Route::get('/conflicts/{id}', [App\Http\Controllers\ConflictsController::class, 'show']);
 Route::post('/conflicts/{id}/overwrite', [App\Http\Controllers\ConflictsController::class, 'overwrite']);
 Route::post('/conflicts/{id}/keep', [App\Http\Controllers\ConflictsController::class, 'keep']);
-
-Route::middleware('can:run-sync')->group(function () {
-    Route::get('/promote_users', [App\Http\Controllers\ValidationController::class, 'promote_users']);
-
-    Route::get('/ingest_validated_nested', [App\Http\Controllers\ApiController::class, 'ingest_validated_nested']);
-});
 
 });
 

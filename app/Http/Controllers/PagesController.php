@@ -16,30 +16,10 @@ class PagesController extends Controller
 
 		$title = 'Welcome To Collaborative Platform!';
 
-		$projects = Project::orderBy('created_at', 'desc')->where('active', '=', 1)->get();
-		foreach ($projects as $key => $project) {
-			$project->specimens_count;
-			$project->fields_completed;
-
-			$project->possible_fields;
-
-			$all_possible_fields = $project->specimens_count * $project->possible_fields;
-			if ($all_possible_fields > 0) {
-
-				$completed_percent = $project->fields_completed / $all_possible_fields * 100;
-			} else {
-				$completed_percent = 0;
-			}
-
-			$projects[$key]->specimens = $project->specimens_count;
-			$projects[$key]->fields = $all_possible_fields;
-			$projects[$key]->fields_completed = $project->fields_completed;
-			$projects[$key]->completed_percent = $completed_percent;
-			if ($completed_percent == 100) {
-				$projects->forget($key);
-			}
-		}
-		$projects = $projects->sortBy('completed_percent');
+		// active projects that are not finished yet, the least advanced first
+		$projects = Project::orderBy('created_at', 'desc')->where('active', '=', 1)->get()
+			->reject(fn ($project) => $project->completed_percent == 100)
+			->sortBy('completed_percent');
 
 		$top_contributors = $this->top_contributors();
 

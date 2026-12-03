@@ -152,6 +152,8 @@ The consequences, which are the reason for the design:
 - People are promoted by the number of their contributions that were **validated**, so being careful is rewarded, and the weight of their vote grows as they do.
 - When several groups exist and none reaches 60, nothing is validated: the line waits for more submissions, or for a *Validator* to decide.
 - If you change the points of a level, the new weight applies to what is validated from then on. The threshold of 60 is fixed in the software.
+- If you change the number of validated contributions a level requires, people who now reach a higher level are moved up that night (levels are never lowered automatically).
+- Validation happens at each submission. `php artisan platform:autovalidate` goes over every specimen and validates what already has enough agreement; it is only needed to catch up after an interruption.
 
 ## Validated values, conflicts and export
 

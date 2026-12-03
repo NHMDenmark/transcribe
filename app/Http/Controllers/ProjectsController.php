@@ -51,43 +51,14 @@ class ProjectsController extends Controller
 
 		$projects = Project::visibleTo(Auth::user())->orderBy('created_at', 'desc')->paginate(10);
 
-		foreach ($projects as $key => $project) {
-			$project->specimens_count;
-			$project->fields_completed;
-
-			$project->possible_fields;
-
-			$all_possible_fields = $project->specimens_count * $project->possible_fields;
-			if ($all_possible_fields > 0) {
-
-				$completed_percent = $project->fields_completed / $all_possible_fields * 100;
-			} else
-				$completed_percent = 0;
-
-			$projects[$key]->specimens = $project->specimens_count;
-			$projects[$key]->fields = $all_possible_fields;
-			$projects[$key]->fields_completed = $project->fields_completed;
-			$projects[$key]->completed_percent = $completed_percent;
-		}
 		return view('projects.index')->with('projects', $projects);
 	}
 
 	public
 	function start($project_id)
 	{
-
-		if (Auth::check()) {
-			$user_id = auth()->user()->id;
-			$points = auth()->user()->user_categories->points;
-			$user_category = auth()->user()->category;
-		} else {
-			$user_id = session()->getId();
-			$user_category = 6;
-			$points = DB::table('user_categories')->where('id', '=', "$user_category")->value('points');
-		}
-
 		//pick the next specimen; show() lands the user on the right field for their workflow
-		$pick = app(SpecimensController::class)->next_pick($project_id, $user_id);
+		$pick = app(NextPick::class)->for($project_id);
 		$specimen_id = $pick['specimen_id'] ?? '';
 
 		if ($specimen_id != '') {
@@ -242,7 +213,7 @@ class ProjectsController extends Controller
 
 			Excel::import(new SpecimenImport, $request->file('file'));
 			//new/replaced specimens change specimens_count and possible_fields x specimens_count
-			$this->update_project_stats();
+			app(ProjectStats::class)->update([(int) $request->project_id]);
 			return redirect('projects/' . $request->project_id . '/specimens')->with('success', 'file was imported');
 		} catch (\Exception $ex) {
 			Log::info($ex);
@@ -328,7 +299,7 @@ class ProjectsController extends Controller
 
 		//activating/deactivating fields changes possible_fields and, via the
 		//soft-deletes above, potentially fields_completed too
-		$this->update_project_stats();
+		app(ProjectStats::class)->update([$project->id]);
 
 		$message = 'Project Updated';
 		if (!empty($softDeletedSummary)) {
@@ -353,21 +324,6 @@ class ProjectsController extends Controller
 		if ((isset($project) and ($project->id != 0))) {
 
 			$project_specimens = DB::table('specimens')->where('project_id', '=', $project->id)->get();
-
-			$project->specimens_count;
-			$project->fields_completed;
-
-			$project->possible_fields;
-
-			$all_possible_fields = $project->specimens_count * $project->possible_fields;
-			if ($all_possible_fields > 0) {
-
-				$completed_percent = $project->fields_completed / $all_possible_fields * 100;
-			} else
-				$completed_percent = 0;
-
-			$project->fields = $all_possible_fields;
-			$project->completed_percent = $completed_percent;
 
 			return view('projects.show')->with('project', $project)->with('project_specimens', $project_specimens);
 		} else {
@@ -512,7 +468,6 @@ class ProjectsController extends Controller
 		return redirect('/projects')->with('success', 'Project Removed');
 	}
 
-	/** Recalculates the progress figures of the projects (all of them, or the ones given); see ProjectStats. */
 	/**
 	 * The schedule of the project's automatic sync. When it changes (or is switched on) the moments already past are
 	 * marked as handled, so the project waits for the next one instead of running at once.
@@ -537,10 +492,5 @@ class ProjectsController extends Controller
 		if ($project->auto_sync && $before !== [$project->auto_sync, $project->auto_sync_frequency, $project->auto_sync_time, $project->auto_sync_weekday, $project->auto_sync_every]) {
 			$project->auto_sync_last_slot = app(\App\Services\AutoSyncSchedule::class)->latestSlot($project, now(), \App\Models\Setting::current()->schedule_timezone);
 		}
-	}
-
-	public function update_project_stats(?array $projectIds = null)
-	{
-		app(\App\Services\ProjectStats::class)->update($projectIds);
 	}
 }

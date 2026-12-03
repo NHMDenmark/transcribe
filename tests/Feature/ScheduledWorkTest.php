@@ -193,12 +193,16 @@ class ScheduledWorkTest extends TestCase
         $this->assertSame(99, (int) Project::where('name', 'B')->first()->specimens_count, 'left alone');
     }
 
-    public function test_the_full_recalculation_by_url_is_for_those_who_manage_users(): void
+    public function test_maintenance_work_is_done_by_commands_not_by_visiting_an_address(): void
     {
-        $this->actingAs($this->person('user'))->get('/update_project_stats')->assertForbidden();
+        $admin = $this->person('admin');
+        foreach (['/update_project_stats', '/update_user_counts', '/users_weekly_report', '/promote_users',
+            '/validate/autovalidate', '/validate/reevaulate_validation', '/build_all_missing_dialogs',
+            '/update_tree_options', '/fill_options_from_current', '/ingest_validated_nested'] as $url) {
+            $this->assertNull(collect(\Illuminate\Support\Facades\Route::getRoutes()->getRoutes())->first(fn ($r) => '/' . ltrim($r->uri(), '/') === $url), "$url is gone");
+        }
 
-        Auth::logout();
-        $this->actingAs($this->person('admin'))->get('/update_project_stats')->assertOk();
+        $this->artisan('platform:autovalidate')->assertSuccessful();
     }
 
     // ---- the scheduler ------------------------------------------------------------------------------------

@@ -5,13 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use App\Models\Fields;
-use App\Models\User;
-use App\Models\User_categories;
-use App\Models\Collaborative_fields;
 use App\Models\Validate_fields;
-use DB;
-
-use Illuminate\Support\Facades\Response;
 
 class ValidationController extends Controller
 {
@@ -24,7 +18,7 @@ class ValidationController extends Controller
 
 	function __construct()
 	{
-		$this->middleware('auth', ['except' => ['validated_json', 'autovalidate']]);
+		$this->middleware('auth');
 	}
 
 	/**
@@ -100,179 +94,6 @@ public function index(Request $request)
 
     return view('validation.dashboard', compact('collaborative_fields', 'fields', 'projects'));
 }
-	/**
-	 * Store a newly created resource in storage.
-	 *
-	 * @param\Illuminate\Http\Request$request
-	 * @return \Illuminate\Http\Response
-	 */
-	public
-
-	function store($valid_record, $agent = null)
-	{
-
-		if ($agent == null) {
-			$agent = auth()->user()->id;
-		}
-
-		$specimen_id = $valid_record['specimen_id'];
-		$field_id = $valid_record['field_id'];
-		$position = $valid_record['position'];
-		$value = $valid_record['value'];
-		$project_id = $valid_record['project_id'] ?? null;
-
-		//altera o status das respostas anteriores para 0 (não válido)
-		/*
-            Validate_fields::where([
-                ['status', '=', 1],
-                ['specimen_id', '=', $specimen_id],
-                ['field_id', '=', $field_id],
-                ['position', '=', $position],
-				['value', '!=', $value]
-            ])->update(['status' => 0]);
-	*/
-
-		//altera o status das validações anteriores para 0
-		Validate_fields::where([
-			['status', '=', 1],
-			['specimen_id', '=', $specimen_id],
-			['field_id', '=', $field_id],
-			['position', '=', $position],
-		])->update(
-			[
-				'status' => 0
-			]
-		);
-
-		//insere um novo registo na tabela dos campos validados
-		$valid_field = new Validate_fields;
-		$valid_field->value = $value;
-		$valid_field->position = $position;
-		$valid_field->specimen_id = $specimen_id;
-		$valid_field->field_id = $field_id;
-		$valid_field->user_id = $agent;
-		$valid_field->status = 1;
-		$valid_field->project_id = $project_id;
-		$valid_field->save();
-		$inserted_id = $valid_field->id;
-
-		//altera o status das respostas coincidentes para aceite
-		Collaborative_fields::where([
-			['status', '>', 0],
-			['specimen_id', '=', $specimen_id],
-			['field_id', '=', $field_id],
-			['position', '=', $position],
-			//			[ DB::raw('TRIM(TRAILING "." FROM value)'), '=', $value ]
-			['value', '=', $value]
-		])->update(
-			[
-				'status' => 2,
-				'validation_id' => $inserted_id
-			]
-		);
-
-		//altera o status das respostas divergentes para rejeitado
-		Collaborative_fields::where([
-			['status', '>', 0],
-			['specimen_id', '=', $specimen_id],
-			['field_id', '=', $field_id],
-			['position', '=', $position],
-			//			[ DB::raw('TRIM(TRAILING "." FROM value)'), '!=', $value ]
-			['value', '!=', $value]
-		])->update(
-			[
-				'status' => 3,
-				'validation_id' => $inserted_id
-			]
-		);
-
-		$this->promote_users($inserted_id);
-	}
-
-	public function autovalidate_this($specimen_id)
-	{
-
-		$data = Collaborative_fields::groupBy('specimen_id', 'field_id', 'position', 'value', 'project_id')->selectRaw('specimen_id, field_id, position, value, project_id, sum(points) as sumpoints')->where('status', '=', 1)->where('specimen_id', '=', $specimen_id)->having('sumpoints', '>=', 60)->get()->toarray();
-
-		foreach ($data as $record) {
-			$this->store($record, 'system');
-		}
-	}
-
-	public
-
-	function autovalidate()
-
-	{
-		ini_set('max_execution_time', 0); //0=NOLIMIT		
-
-		$data = Collaborative_fields::groupBy('specimen_id', 'field_id', 'position', 'value', 'project_id')->selectRaw('specimen_id, field_id, position, value, project_id, sum(points) as sumpoints')->where('status', '=', 1)->having('sumpoints', '>=', 60)->get()->toarray();
-
-		foreach ($data as $record) {
-
-			$this->store($record, 'system');
-		}
-	}
-
-	public
-
-	function promote_users($validation_id = null)
-	{
-
-		if($validation_id == null)
-		{
-			$user_ids = User::pluck('id');
-		}
-		else
-		{
-			$user_ids = Collaborative_fields::where('status', '=', 2)->where('validation_id', '=', $validation_id)->pluck('user_id');
-		}
-
-		foreach ($user_ids as $user_id) {
-
-			if (is_numeric($user_id)) {
-
-				$user = User::find($user_id);
-
-				$count_valid = Collaborative_fields::where('status', '=', 2)->groupBy('specimen_id', 'field_id')->where('user_id', '=', "$user->id")->get()->count();
-
-				$count_rejected = Collaborative_fields::where('status', '=', 3)->groupBy('specimen_id', 'field_id')->where('user_id', '=', "$user->id")->get()->count();
-
-				$count_submitted = Collaborative_fields::where('status', '=', 1)->groupBy('specimen_id', 'field_id')->where('user_id', '=', "$user->id")->get()->count();
-
-				$user->validated = $count_valid;
-				$user->rejected = $count_rejected;
-				$user->submitted = $count_submitted;
-				$user->save();
-
-				$levels = User_categories::where('id', '!=', 0)->where('points', '>', $user->user_categories->points)->get();
-
-				foreach ($levels as $level) {
-					if ($count_valid >= $level->validations_required) {
-						$user->category = $level->id;
-					}
-				}
-				$user->save();
-			}
-		}
-		//check how many valid answers an user has to promote to following level.
-
-	}
-
-	//there were some incorrect procedures for validations along the way.
-	//this function is to make new validations based on what was considered validated before 
-	public
-
-	function reevaulate_validation()
-	{
-		ini_set('max_execution_time', 0); //0=NOLIMIT		
-
-		$validated_fileds = Validate_fields::whereRaw('id in (select max(id) from validated_fields group by specimen_id, field_id,position)')->get()->toarray();
-
-		foreach ($validated_fileds as $validated_field) {
-			$this->store($validated_field);
-		}
-	}
 
 	function validated_json(Request $request)
 	{
@@ -302,35 +123,19 @@ public function index(Request $request)
 			$start_id = $request->start_id;
 		}
 
-		$validated = Validate_fields::where('id', '>', $start_id)->where('status', '=', 1)->get(['id', 'specimen_id', 'field_id', 'position', 'value', 'status', 'user_id', 'created_at', 'updated_at']);
-		foreach($validated as $line)
-		{
-			$line->field_name = $line->field->name;
-			unset($line->field);
+		$columns = ['id', 'specimen_id', 'field_id', 'position', 'value', 'status', 'user_id', 'created_at', 'updated_at'];
+		$validated = Validate_fields::with('field')->where('id', '>', $start_id)->where('status', '=', 1)->get($columns);
 
-			//ksort($line);
-			//->only(['id', 'specimen_id', 'field_id', 'field_name', 'position', 'value', 'status', 'user_id', 'created_at', 'updated_at']);
-		}
-
-		$key_order = ['id', 'specimen_id', 'field_id', 'field_name', 'position', 'value', 'status', 'user_id', 'created_at', 'updated_at'];
-		$validated = $validated->sortKeysUsing('strnatcasecmp');
-
-		$validated = $validated->toArray();
-
-		// Write data to CSV
-		$csvFileName = 'validated_values.csv';
-		$csvFile = fopen($csvFileName, 'w');
-		$headers = array_keys((array) $validated[0]); // Get the column headers from the first row
-		fputcsv($csvFile, $headers);
-
-		foreach ($validated as $row) {
-			fputcsv($csvFile, (array) $row);
-		}
-
-		fclose($csvFile);
-
-		// Download the CSV file
-		return Response::download(public_path($csvFileName))->deleteFileAfterSend(true);
+		// written straight to the response: no file left behind, and two downloads at once do not mix
+		return response()->streamDownload(function () use ($validated, $columns) {
+			$out = fopen('php://output', 'w');
+			fputcsv($out, array_merge($columns, ['field_name']));
+			foreach ($validated as $line) {
+				$row = $line->toArray();
+				fputcsv($out, array_merge(array_map(fn ($c) => $row[$c] ?? null, $columns), [$line->field->name ?? '']));
+			}
+			fclose($out);
+		}, 'validated_values.csv', ['Content-Type' => 'text/csv']);
 	}
 
 	/**

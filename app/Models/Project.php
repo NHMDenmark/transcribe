@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -26,6 +27,16 @@ class Project extends Model
         public function fields()
         {
                 return $this->belongsToMany(Fields::class, 'projects_fields', 'project_id', 'field_id');
+        }
+
+        /** How much of the project is done, 0 to 100: completed fields out of every field of every specimen (figures stored by ProjectStats). */
+        protected function completedPercent(): Attribute
+        {
+                return Attribute::get(function () {
+                        $all = (int) $this->specimens_count * (int) $this->possible_fields;
+
+                        return $all > 0 ? $this->fields_completed / $all * 100 : 0;
+                });
         }
 
         /** Choices for who sees "Submitted by other users" on the transcription form, widest last. */

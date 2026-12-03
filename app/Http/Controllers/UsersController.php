@@ -34,16 +34,6 @@ class UsersController extends Controller
 		return view('users.index')->with('users', $users)->with('roles', config('roles.roles'));
 	}
 
-	public function update_user_counts($user_id = null)
-	{
-		app(\App\Services\UserCounts::class)->recount($user_id);
-	}
-
-	public function weekly_report()
-	{
-		app(\App\Services\WeeklyReport::class)->generate();
-	}
-
 	public
 
 	function save(Request $request)
