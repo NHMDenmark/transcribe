@@ -272,7 +272,6 @@ class SpecimensController extends Controller
 		if (Auth::check()) {
 			$user_id = auth()->user()->id;
 			$points = auth()->user()->user_categories->points;
-			$user_category = auth()->user()->category;
 		} else {
 			$user_id = session()->getId();
 			$points = UserCategory::min('points');   // an anonymous visitor counts with the lowest level's points
@@ -281,6 +280,14 @@ class SpecimensController extends Controller
 		$specimen_id = $request->specimen_id;
 
 		$project_id = $request->input('project_id');
+
+		// What the form may send: a specimen of that project, and the fields of the project this person may work on
+		// (level, not banned) - the same ones the form shows. Anything else in a hand-made request is left out.
+		$project = Project::find($project_id);
+		if (!$project || !Specimen::where('project_id', $project->id)->where('specimen_id', $specimen_id)->exists()) {
+			return redirect('/projects')->with('error', 'specimen_not_found');
+		}
+		$allowed_fields = project_fields_for_user($project, $user_id);
 
 		$different_values_message = 0;
 
@@ -294,7 +301,10 @@ class SpecimensController extends Controller
 		} catch (\Throwable $e) {
 		}
 
-		foreach ($request->input('field') as $field_id => $field_value) {
+		foreach ((array) $request->input('field') as $field_id => $field_value) {
+			if (!in_array((int) $field_id, array_map('intval', $allowed_fields), true) || !is_array($field_value)) {
+				continue;
+			}
 			$field = Field::find($field_id);
 			$fields_position_submited = array();
 			$position = 0;
@@ -387,7 +397,6 @@ class SpecimensController extends Controller
 		//pick where to send the user next.
 		// single mode: finish the outstanding fields of the current specimen first
 		// (in field order), then move on; all mode: straight to the next specimen.
-		$project = Project::find($project_id);
 		$specimen_id = '';
 		if (field_view_for($project) === 'single' && !empty(outstanding_fields_for($this_specimen_id, $project, $user_id))) {
 			$specimen_id = $this_specimen_id;

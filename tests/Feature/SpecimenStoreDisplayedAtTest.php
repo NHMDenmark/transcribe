@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\CollaborativeField;
 use App\Models\Field;
 use App\Models\Project;
+use App\Models\Specimen;
 use App\Models\User;
 use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,7 +44,10 @@ class SpecimenStoreDisplayedAtTest extends TestCase
         $field->type = 'text';
         $field->multiple = 0;
         $field->position = 1;
+        $field->min_user_level = $category->id;
         $field->save();
+        $project->fields()->attach($field->id);
+        Specimen::create(['specimen_id' => '999020', 'project_id' => $project->id, 'images' => 'a.jpg']);
 
         $payload = [
             'project_id' => $project->id,

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\CollaborativeField;
 use App\Models\Field;
 use App\Models\Project;
+use App\Models\Specimen;
 use App\Models\User;
 use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,7 +50,10 @@ class SpecimenStoreDoubtPositionTest extends TestCase
         $field->type = 'text';
         $field->multiple = 1;
         $field->position = 1;
+        $field->min_user_level = $category->id;
         $field->save();
+        $project->fields()->attach($field->id);
+        Specimen::create(['specimen_id' => '999010', 'project_id' => $project->id, 'images' => 'a.jpg']);
 
         $this->actingAs($user)->post('/store_user_response', [
             'project_id' => $project->id,
