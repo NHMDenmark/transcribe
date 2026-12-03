@@ -98,7 +98,7 @@ class ProjectsController extends Controller
 
 		$this->validate($request, [
 			'name' => 'required',
-			'cover_image' => 'image|nullable|max:1999'
+			'cover_image' => 'image|mimes:jpg,jpeg,png,gif,webp|nullable|max:1999'
 		]);
 
 		if ($request->project_id != '') {
@@ -112,16 +112,13 @@ class ProjectsController extends Controller
 
 		// Handle File Upload
 		if ($request->hasFile('cover_image')) {
-			// Get filename with the extension
-			$filenameWithExt = $request->file('cover_image')->getClientOriginalName();
-			// Get just filename
-			$filename = pathinfo($filenameWithExt, PATHINFO_FILENAME);
-			// Get just ext
-			$extension = $request->file('cover_image')->getClientOriginalExtension();
-			// Filename to store
+			// The file lands in public/: its name is made here, and its extension comes from what the file really is,
+			// never from the name it was sent with (an image named x.html, with a script inside, would be served as a page).
+			$file = $request->file('cover_image');
+			$filename = \Illuminate\Support\Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'cover';
+			$extension = strtolower($file->guessExtension()) === 'jpeg' ? 'jpg' : strtolower($file->guessExtension());
 			$fileNameToStore = $filename . '_' . time() . '.' . $extension;
-			// Upload Image
-			$path = $request->file('cover_image')->storeAs('cover_images', $fileNameToStore);
+			$file->storeAs('cover_images', $fileNameToStore);
 		} else {
 			// keep the existing cover image when editing without picking a new file
 			$fileNameToStore = $project->cover_image ?? 'noimage.jpg';
@@ -461,7 +458,8 @@ class ProjectsController extends Controller
 		}
 
 		if ($project->cover_image != 'noimage.jpg') {
-			Storage::delete('public/cover_images/' . $project->cover_image);
+			// the default disk is public/ itself (config/filesystems.php), so the covers are in public/cover_images
+			Storage::delete('cover_images/' . basename($project->cover_image));
 		}
 
 		$project->delete();

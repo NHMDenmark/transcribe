@@ -50,26 +50,11 @@ class LanguagesController extends Controller
      */
     public function store(Request $request)
     {
+        // the code is a file name (its flag) and part of names in the pages' scripts: letters only
         $this->validate($request, [
-            'iso2' => 'required',
+            'iso2' => ['required', 'regex:/^[A-Za-z]{2,3}$/'],
             'text' => 'required'
         ]);
-
-        // Handle File Upload
-        if ($request->hasFile('cover_image')) {
-            // Get filename with the extension
-            $filenameWithExt = $request->file('cover_image')->getClientOriginalName();
-            // Get just filename
-            $filename = pathinfo($filenameWithExt, PATHINFO_FILENAME);
-            // Get just ext
-            $extension = $request->file('cover_image')->getClientOriginalExtension();
-            // Filename to store
-            $fileNameToStore = $filename . '_' . time() . '.' . $extension;
-            // Upload Image
-            $path = $request->file('cover_image')->storeAs('public/cover_images', $fileNameToStore);
-        } else {
-            $fileNameToStore = 'noimage.jpg';
-        }
 
         // Create Language
         if ($request->language_id != '') {
@@ -82,13 +67,14 @@ class LanguagesController extends Controller
         $language->text = $request->input('text');
         $language->active = $request->active;
         $language->user_id = auth()->user()->id;
-        $language->cover_image = $fileNameToStore;
+        $language->cover_image = $language->cover_image ?: 'noimage.jpg';   // no longer uploaded (it was never shown)
         $language->save();
 
         if ($request->language_id == '') {
-            $master_language = Language::where('master', '=', 1)->pluck('iso2');
+            // a new language starts with an empty text for every text of the master language (none yet: nothing to copy)
+            $master_language = Language::where('master', '=', 1)->value('iso2');
 
-            $dialogs = Dialog::where('language', '=', $master_language)->get();
+            $dialogs = $master_language ? Dialog::where('language', '=', $master_language)->get() : collect();
 
             foreach ($dialogs as $dialog) {
                 $new_dialog = new Dialog;
@@ -185,8 +171,8 @@ class LanguagesController extends Controller
         }
 
         if ($language->cover_image != 'noimage.jpg') {
-            // Delete Image
-            Storage::delete('public/cover_images/' . $language->cover_image);
+            // an image uploaded by an older version
+            Storage::delete('public/cover_images/' . basename($language->cover_image));
         }
 
         $dialogs = Dialog::where('language', '=', $language->iso2)->get();

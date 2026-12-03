@@ -27,7 +27,7 @@ class SettingsController extends Controller
         }
 
         $this->validate($request, [
-            'logo'        => 'image|nullable|max:2048',
+            'logo'        => 'image|mimes:jpg,jpeg,png,gif,webp|nullable|max:2048',
             'loading_gif' => 'mimes:gif|nullable|max:2048',
         ]);
 
@@ -92,11 +92,13 @@ class SettingsController extends Controller
     /**
      * Stores an uploaded branding file under public/branding/, named with a
      * timestamp so browsers/CDNs don't keep serving a cached old logo/gif
-     * under the same filename after a replace.
+     * under the same filename after a replace. The extension comes from what the file really is, never from the
+     * name it was sent with: the folder is served by the web server.
      */
     private function storeBrandingFile($file, string $prefix): string
     {
-        $extension = $file->getClientOriginalExtension();
+        $extension = strtolower((string) $file->guessExtension());
+        $extension = $extension === 'jpeg' ? 'jpg' : $extension;
         $filename  = $prefix . '_' . time() . '.' . $extension;
 
         $file->move(public_path('branding'), $filename);
