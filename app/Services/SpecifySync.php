@@ -19,6 +19,8 @@ class SpecifySync
 {
     private string $log = '';
 
+    private ?int $nextId = null;
+
     /** The report written since the last call, which is then emptied. */
     public function takeLog(): string
     {
@@ -44,6 +46,7 @@ class SpecifySync
      */
     public function syncRecords(Collection $records, $targetId = null, bool $dryRun = false, bool $manual = true): void
     {
+        $this->nextId = null;
         $session_id  = session()->getId();
         $cookie_file = specify_cookie_file();
         $specify7URL = config('services.specify.url');
@@ -669,23 +672,25 @@ class SpecifySync
             $this->say("Field: <b>{$next->field->name}</b> (field_id={$next->field_id})<br>");
             $this->say("Value: <code style='background:#eee;padding:2px 6px;'>" . htmlspecialchars($next->value) . "</code><br>");
             if ($nextSpecifyUrl) {
-                $this->say("<a href='$nextSpecifyUrl' target='_blank'>Open in Specify</a><br><br>");
+                $this->say("<a href='$nextSpecifyUrl' target='_blank'>Open in Specify</a><br>");
             }
-            $nextUrl = url('/validate/manual/' . $next->id);
-            $this->say("<a href='$nextUrl' style='display:inline-block;padding:10px 24px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold;'>&#9654; Process next</a>");
         } elseif ($next) {
             // there IS a next record, just its project couldn't be resolved for
             // this preview — still offer to process it (it'll surface its own
             // proper error there) rather than falsely saying nothing is left.
-            $nextUrl = url('/validate/manual/' . $next->id);
             $this->say("<hr><h3>Next to process</h3>");
             $this->say("Record ID: <b>{$next->id}</b> — project could not be resolved for preview.<br>");
-            $this->say("<a href='$nextUrl' style='display:inline-block;padding:10px 24px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold;'>&#9654; Process next</a>");
         } else {
             $this->say("<hr><b style='color:green'>No more records to process.</b>");
         }
+        // the button to send it is the page's (a form), not part of the report kept in the history
+        $this->nextId = $next?->id;
+    }
 
-        $this->say("<br><br><a href='" . url('/validated') . "'>&#8592; Back to validated list</a>");
+    /** After a manual run: the next record waiting, offered on the page to be sent next (null when there is none). */
+    public function nextId(): ?int
+    {
+        return $this->nextId;
     }
 
     // -------------------------------------------------------------------------

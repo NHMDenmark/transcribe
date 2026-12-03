@@ -669,9 +669,45 @@ class AutomaticSyncTest extends TestCase
 
     // ---- the manual page and the history ----------------------------------------------------------------
 
+    /** Presses the button of the manual page (a POST: opening the page writes nothing). */
     private function manualPage(User $user, string $url): string
     {
-        return $this->actingAs($user)->get($url)->assertOk()->getContent();
+        return $this->actingAs($user)->post($url)->assertOk()->getContent();
+    }
+
+    public function test_opening_the_manual_page_only_shows_the_record(): void
+    {
+        $this->specify();
+        $record = $this->waiting(12);
+
+        $page = $this->actingAs($this->person('admin'))->get('/validate/manual')->assertOk()->getContent();
+
+        $this->assertStringContainsString('Record ID: ' . $record->id, $page);
+        $this->assertStringContainsString('action="' . url('/validate/manual/' . $record->id) . '"', $page, 'sending is a form');
+        $this->assertSame(1, (int) $record->fresh()->status, 'still waiting');
+        $this->assertArrayNotHasKey('puts', $this->state(), 'nothing was sent');
+        $this->assertSame(0, SyncRun::count());
+    }
+
+    public function test_after_sending_one_record_the_next_one_waiting_is_offered_as_a_button(): void
+    {
+        $this->specify();
+        $first = $this->waiting(12);
+        $second = $this->waiting(13);
+
+        $page = $this->manualPage($this->person('admin'), '/validate/manual/' . $first->id);
+
+        $this->assertStringContainsString('SUCCESS: Record updated.', $page);
+        $this->assertStringContainsString('<form method="post" action="' . url('/validate/manual/' . $second->id) . '"', $page);
+        $this->assertSame(1, (int) $second->fresh()->status, 'the next one waits for its own click');
+        $this->assertStringNotContainsString('_token', SyncRun::firstOrFail()->log, 'the history keeps no form token');
+    }
+
+    public function test_the_sync_cannot_be_started_by_following_a_link(): void
+    {
+        $this->assertNull(collect(\Illuminate\Support\Facades\Route::getRoutes()->getRoutes())->first(
+            fn ($r) => $r->uri() === 'validate/manual/{id}' && in_array('GET', $r->methods(), true) && $r->getActionMethod() !== 'show'
+        ));
     }
 
     public function test_a_manual_sync_is_kept_in_the_history_with_who_did_it(): void

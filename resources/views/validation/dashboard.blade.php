@@ -238,7 +238,14 @@ if (!function_exists('status_translate')) {
                                                 $sync_class = 'btn-outline-secondary';
                                             }
                                         ?>
-                                            <a href="<?php echo $sync_url; ?>" target="_blank" class="btn btn-sm <?php echo $sync_class; ?>" title="<?php echo get_dialogs_simple('Send this record to Specify now (opens the ingestion log in a new tab)', $active_language); ?>"><?php echo $sync_label; ?></a>
+                                            <?php if ($collaborative_field->status == '4') { ?>
+                                            <a href="<?php echo $sync_url; ?>" target="_blank" class="btn btn-sm <?php echo $sync_class; ?>"><?php echo $sync_label; ?></a>
+                                            <?php } else { // sending writes to Specify: a button (POST), never a link ?>
+                                            <form method="post" action="<?php echo $sync_url; ?>" target="_blank" class="d-inline">
+                                                @csrf
+                                                <button type="submit" class="btn btn-sm <?php echo $sync_class; ?>" title="<?php echo get_dialogs_simple('Send this record to Specify now (opens the ingestion log in a new tab)', $active_language); ?>"><?php echo $sync_label; ?></button>
+                                            </form>
+                                            <?php } ?>
                                         <?php
                                         }
                                         // a value that is waiting or failed can be set aside: it will not be sent, and can still be resubmitted

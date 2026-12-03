@@ -188,7 +188,7 @@ The **status** of a validated value:
 
 The mapping window reads the real schema of your Specify, so it offers only tables and columns that exist. Dates are recognised from the schema and sent with their precision. A field made of several parts can be **concatenated** into one value. Columns that Specify requires but the mapping does not cover can be given **defaults** ("required defaults"), for example a *source* for an alias record.
 
-**Running it.** On the *Validated values* page each row has a button: **Sync** (first attempt), **Retry** after an error, **Force** after you have resolved a conflict. A field with no mapping shows *No mapping* instead. The manual page shows a complete log of what was decided: which record was found, what is new, what is already there. **Add `?dryrun=1`** to the address of a manual sync to see exactly what *would* be sent, without writing anything: do this the first time you map a field.
+**Running it.** On the *Validated values* page each row has a button: **Sync** (first attempt), **Retry** after an error, **Force** after you have resolved a conflict. A field with no mapping shows *No mapping* instead. The button opens the manual page in a new tab with a complete log of what was decided: which record was found, what is new, what is already there; it then offers the next record waiting (**Process next**), so the values can be sent one at a time. **Admin → Transcription → Validation** opens the same page on the oldest record waiting: it only shows it, and nothing is written until you press **Send to Specify**. **Dry run**, next to it, shows exactly what *would* be sent, without writing anything: do this the first time you map a field.
 
 ### When the collection already has a value
 
@@ -214,7 +214,7 @@ The manual buttons are always there. In addition a project can send its validate
 
 **It needs** the connection to the collection database ([configuration](configuration.md#the-connection-to-specify-7)) and the **cron line** that drives the scheduler ([installation](installation.md#the-scheduler-cron)); Settings tells you whether the scheduler is running. Because nobody watches it, **the first time a project's run fails, the administrators get an e-mail** (and not another one until a run works and fails again).
 
-**Try it first.** From the server, `php artisan platform:sync-due --project=<id>` sends that project's waiting values now, as the scheduler would, and prints the result. For a trial that writes nothing, use the manual page with `?dryrun=1` ([Running it](#sync-with-specify)).
+**Try it first.** From the server, `php artisan platform:sync-due --project=<id>` sends that project's waiting values now, as the scheduler would, and prints the result. For a trial that writes nothing, use **Dry run** on the manual page ([Running it](#sync-with-specify)).
 
 ### History of the runs
 

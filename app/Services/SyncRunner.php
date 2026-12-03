@@ -80,20 +80,32 @@ class SyncRunner
     }
 
     /**
-     * A run started by a person: the record asked for (from the validated list or the conflicts page, whatever its
-     * status: the person decides), or else the oldest one waiting. Kept in the history unless it is a dry run, which
-     * changes nothing. Returns the report (HTML), or null when the record asked for cannot be synced at all.
+     * The record a person would send from the manual page: the one asked for (from the validated list, whatever its
+     * status: the person decides), or else the oldest one waiting. Null when there is none, or it has no mapping.
      */
-    public function manual($targetId, bool $dryRun, ?int $userId): ?string
+    public function manualRecord($targetId): ?ValidatedField
     {
-        if ($targetId) {
-            $records = ValidatedField::where('id', $targetId)->whereHas('field.mapping')->get();
-            if ($records->isEmpty()) {
-                return null;
-            }
-        } else {
-            $records = ValidatedField::whereIn('status', [1, 6])->whereHas('field.mapping')->orderBy('id')->limit(1)->get();
+        $query = ValidatedField::with('field')->whereHas('field.mapping');
+
+        return $targetId
+            ? $query->where('id', $targetId)->first()
+            : $query->whereIn('status', [1, 6])->orderBy('id')->first();
+    }
+
+    /**
+     * A run started by a person, for one record (see manualRecord()), from the manual page or the conflicts page.
+     * Kept in the history unless it is a dry run, which changes nothing. Returns the report (HTML) and the id of the
+     * next record waiting, or null when the record cannot be synced at all.
+     *
+     * @return array{report: string, next: int|null}|null
+     */
+    public function manual($targetId, bool $dryRun, ?int $userId): ?array
+    {
+        $record = $this->manualRecord($targetId);
+        if (! $record) {
+            return null;
         }
+        $records = collect([$record]);
 
         $failure = null;
         try {
@@ -108,7 +120,10 @@ class SyncRunner
         }
 
         // nothing more to show when the run could not start
-        return $failure ? $output . $failure : $output;
+        return [
+            'report' => $failure ? $output . $failure : $output,
+            'next' => $failure ? null : $this->sync->nextId(),
+        ];
     }
 
     /** Records a run made by a person: it processed $records, and wrote $output (HTML). */

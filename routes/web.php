@@ -146,6 +146,7 @@ Route::middleware('can:run-sync')->group(function () {
     Route::get('/sync-runs', [App\Http\Controllers\SyncRunsController::class, 'index']);
     Route::get('/sync-runs/{run}', [App\Http\Controllers\SyncRunsController::class, 'show']);
     Route::get('/validate/manual/{id?}', [App\Http\Controllers\ManualSyncController::class, 'show']);
+    Route::post('/validate/manual/{id}', [App\Http\Controllers\ManualSyncController::class, 'send']);
 
     Route::get('/validated/json', [App\Http\Controllers\ValidationController::class, 'validated_json']);
     Route::get('/validated/csv', [App\Http\Controllers\ValidationController::class, 'validated_csv']);
