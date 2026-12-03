@@ -149,7 +149,8 @@ class UsersController extends Controller
 	private function redirectBackLocal(Request $request)
 	{
 		$return = $request->input('return');
-		if (is_string($return) && str_starts_with($return, '/')) {
+		// a path of this site: "//host" and "/\host" are other sites to a browser
+		if (is_string($return) && preg_match('~^/(?![/\\\\])~', $return)) {
 			return redirect($return);
 		}
 

@@ -30,6 +30,7 @@ All notable changes to this project are documented here.
 - Uploaded project covers and the site logo are stored under a name the platform makes, with the extension of what the file really is (it was the extension the browser sent). Languages no longer take an image (it was never shown), and their code is letters only.
 - The language cookie and the browser's language count only when they name a language of the platform; the sort column of the validated list only when it is one of its columns.
 - In production, addresses are built on `APP_URL` even when the routes are cached (`php artisan optimize`).
+- The field-view and hide-field buttons only go back to a page of this site (an address like `//other.site` was followed).
 
 ### Removed
 - Addresses that changed data when visited (GET): `/update_user_counts`, `/users_weekly_report`, `/update_project_stats`, `/promote_users`, `/validate/autovalidate`, `/validate/reevaulate_validation` (a one-off repair of old data), `/build_all_missing_dialogs`, `/update_tree_options` and `/fill_options_from_current` (both broken), and `/ingest_validated_nested` (the same page as `/validate/manual`). Nothing in the interface linked to them; the scheduler already does the counts, the project figures and the weekly ranking. If a cron job on the server called any of them, remove it: the cron line of [the installation guide](docs/installation.md#the-scheduler-cron) is all that is needed.
