@@ -196,6 +196,19 @@ function help_hint(string $key, $active_language): string
 }
 
 /**
+ * A comment as HTML: the text escaped (it is typed by any user and shown to everybody, the home page included), then
+ * its web addresses turned into links. Escaping comes first, so nothing a user types can become markup.
+ */
+function comment_html(?string $text): string
+{
+    return preg_replace(
+        '~\b((?:https?|ftp)://[^\s<>"\']+[^\s<>"\'.,;:!?)\]])~i',
+        '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>',
+        e((string) $text)
+    );
+}
+
+/**
  * How a user is shown to others: the name they chose (it can be a pseudonym), or "hidden user"
  * when they switched their public name off in their profile. A hidden user still sees their own
  * name, and root/admin (and the managers of the project at hand) see the real name with a

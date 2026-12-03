@@ -553,121 +553,52 @@ class SpecimensController extends Controller
 			'comment_value' => 'required',
 		]);
 
-		$user_id = auth()->user()->id;
-
 		$comment = new Comment;
 		$comment->value = $request->input('comment_value');
 		$comment->specimen_id = $request->input('comment_specimen_id');
 		$comment->field_id = $request->input('comment_field_id');
 		$comment->project_id = $request->input('comment_project_id');
-		$comment->user_id = $user_id;
+		$comment->user_id = auth()->user()->id;
 		$comment->status = 1;
 		$comment->save();
 
-		$msg = preg_replace('/((http|ftp|https):\/\/[\w-]+(\.[\w-]+)+([\w.,@?^=%&amp;:\/~+#-]*[\w@?^=%&amp;\/~+#-])?)/', '<a href="\1" target="_blank">\1</a>', $comment->value);
+		$new_comments = Comment::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->where('status', '=', 1)
+			->where('id', '>', (int) $request->input('last_comment_id'))->get();
 
-		if ($comment->user->username == '') {
-			$comment->user->username = $comment->user->name;
-		}
-
-		$last_comment_id = $request->input('last_comment_id');
-
-		$comments = Comment::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->where('status', '=', 1)->get();
-
-		$recipients_comments = $comments->where('user_id', '!=', $user_id)->pluck('user_id')->unique();
-		$recipients_collaborative = CollaborativeField::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->where('user_id', '!=', $user_id)->pluck('user_id')->unique();
-
-		$recipients = $recipients_comments->merge($recipients_collaborative);
-
-		$recipients_users = User::where('comment_notifications', '=', 1)->wherein('id', $recipients)->get();
-
-		foreach ($recipients_users as $recipient) {
-			// the email subject ( modify it as you wish )
-			$subject = 'EXPLORATOR - «' . $comment->specimen_id . ', ' . $comment->field->name . '» - novo comentário / new comment ';
-
-			$message_body = 'Car@ ' . $recipient->name . ',<br><br>
-
-Foi submetido um novo comentário no campo <b>' . $comment->field->name . '</b>  do exemplar <b>' . $comment->specimen_id . '</b>:<br><br>
-
-<div style="padding:10px; border: 1px solid #EEEEEE;"><strong>' . e(display_name($comment->user, $recipient, $comment->project_id ? Project::find($comment->project_id) : null)) . '</strong><br>' . $msg . '</div><br><br>
-Pode consultar o comentário <a href="' . url('projects/0/' . $comment->specimen_id . '/' . $comment->field->name) . '"><strong>aqui</strong></a><br>
-
-';
-
-			/*			$vars = array(
-							'{$nome}' => $user->name
-						);
-						$message_body = strtr( $message_body, $vars );
-			*/
-			$emailcontent = array(
-				'subject' => $subject,
-				'body' => $message_body,
-				'recipient_name' => $recipient->name,
-				'recipient_email' => $recipient->email
-			);
-
-			Mail::send('emails.email', $emailcontent, function ($sendmessage) use ($emailcontent) {
-				$sendmessage->to($emailcontent['recipient_email'], $emailcontent['recipient_name'])->subject($emailcontent['subject']);
-			});
-		}
-
-		$new_comments = $comments->where('id', '>', $last_comment_id);
-
-		$view = '';
-		foreach ($new_comments as $new_comment) {
-			if ($new_comment->user->username == '') {
-				$new_comment->user->username = $comment->user->name;
-			}
-
-			if (auth()->user()->id == $new_comment->user_id) {
-				$delete_button = '<div style="float: right"><button type="button" class="btn btn-danger btn-sm delete_comment" id="' . $new_comment->id . '"><i class="bi bi-trash3"></i></button></div>';
-			} else {
-				$delete_button = '';
-			}
-
-			$msg = preg_replace('/((http|ftp|https):\/\/[\w-]+(\.[\w-]+)+([\w.,@?^=%&amp;:\/~+#-]*[\w@?^=%&amp;\/~+#-])?)/', '<a href="\1" target="_blank">\1</a>', $new_comment->value);
-
-			$view .= '<tr><td>' . display_avatar($new_comment->user, 22, 'auto', $new_comment->project_id ? Project::find($new_comment->project_id) : null) . ' <strong>' . e(display_name($new_comment->user, 'auto', $new_comment->project_id ? Project::find($new_comment->project_id) : null)) . '</strong><div style="float: right"><small>' . $new_comment->created_at . '</small></div><br>' . $msg . $delete_button . '</td></tr>';
-		}
-
-		//send messages to users that have submited values to this field, or submitted comments to this field
-
-		return response()->json(['html' => $view, 'last_comment_id' => $comment->id]);
+		return response()->json(['html' => $this->commentRows($new_comments), 'last_comment_id' => $comment->id]);
 	}
 
-	public function delete_comment(request $request)
+	public function delete_comment(Request $request)
 	{
 		$comment = Comment::find($request->comment_id);
 
-		// Check for correct user
-		if (auth()->user()->id != $comment->user_id) {
-			return redirect()->back()->with('error', 'Unauthorized action');
+		// only the author deletes a comment
+		if (!$comment || !auth()->check() || auth()->user()->id != $comment->user_id) {
+			return response()->json(['message' => 'Unauthorized action'], 403);
 		}
 
 		$comment->status = 0;
 		$comment->save();
 
-		$new_comments = Comment::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->where('status', '=', 1)->get();
+		$comments = Comment::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->where('status', '=', 1)->get();
 
-		$view = '';
-		foreach ($new_comments as $new_comment) {
-			if ($new_comment->user->username == '') {
-				$new_comment->user->username = $comment->user->name;
-			}
+		return response()->json(['html' => $this->commentRows($comments), 'field_id' => $comment->field_id]);
+	}
 
-			if (auth()->user()->id == $new_comment->user_id) {
-				$delete_button = '<div style="float: right"><button type="button" class="btn btn-danger btn-sm delete_comment" id="' . $new_comment->id . '"><i class="bi bi-trash3"></i></button></div>';
-			} else {
-				$delete_button = '';
-			}
+	/** The rows of the comment list of a field, as the specimen page shows them; the author can delete their own. */
+	private function commentRows($comments): string
+	{
+		$html = '';
+		foreach ($comments as $comment) {
+			$project = $comment->project_id ? Project::find($comment->project_id) : null;
+			$delete_button = auth()->check() && auth()->user()->id == $comment->user_id
+				? '<div style="float: right"><button type="button" class="btn btn-danger btn-sm delete_comment" id="' . (int) $comment->id . '"><i class="bi bi-trash3"></i></button></div>'
+				: '';
 
-			$msg = preg_replace('/((http|ftp|https):\/\/[\w-]+(\.[\w-]+)+([\w.,@?^=%&amp;:\/~+#-]*[\w@?^=%&amp;\/~+#-])?)/', '<a href="\1" target="_blank">\1</a>', $new_comment->value);
-
-			$view .= '<tr><td>' . display_avatar($new_comment->user, 22, 'auto', $new_comment->project_id ? Project::find($new_comment->project_id) : null) . ' <strong>' . e(display_name($new_comment->user, 'auto', $new_comment->project_id ? Project::find($new_comment->project_id) : null)) . '</strong><div style="float: right"><small>' . $new_comment->created_at . '</small></div><br>' . $msg . $delete_button . '</td></tr>';
+			$html .= '<tr><td>' . display_avatar($comment->user, 22, 'auto', $project) . ' <strong>' . e(display_name($comment->user, 'auto', $project)) . '</strong>'
+				. '<div style="float: right"><small>' . e($comment->created_at) . '</small></div><br>' . comment_html($comment->value) . $delete_button . '</td></tr>';
 		}
 
-		//send messages to users that have submited values to this field, or submitted comments to this field
-
-		return response()->json(['html' => $view, 'field_id' => $comment->field_id]);
+		return $html;
 	}
 }

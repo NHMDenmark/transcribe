@@ -41,18 +41,18 @@
 							?>
 								<tr>
 									<td>{{ $roles[$user->role ?? 'user'] ?? $user->role }}</td>
-								<td><?php echo $user->category; ?> - <?php echo get_dialogs_simple('user_categories_name_' . $user->category, $active_language); ?></td>
+								<td><?php echo e($user->category); ?> - <?php echo get_dialogs_simple('user_categories_name_' . $user->category, $active_language); ?></td>
 									<td>{!! display_avatar($user, 24) !!} {{ $user->name }}</td>
-									<td><?php echo $user->email; ?></td>
-									<td><?php echo $user->created_at; ?></td>
-									<td><?php echo $user->submitted; ?></td>
-									<td><?php echo $user->validated; ?></td>
-									<td><?php echo $user->rejected; ?></td>
+									<td><?php echo e($user->email); ?></td>
+									<td><?php echo e($user->created_at); ?></td>
+									<td><?php echo e($user->submitted); ?></td>
+									<td><?php echo e($user->validated); ?></td>
+									<td><?php echo e($user->rejected); ?></td>
 									<td class="text-nowrap">
 										@if($user->anonymized_at)
 											<span class="badge text-bg-secondary">{!! get_dialogs('deleted', $active_language) !!}</span>
 										@else
-										<button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#user_modal" data-name="{!!$user->name!!}" data-email="{!!$user->email!!}" data-category="{!!$user->category!!}" data-role="{{ $user->role ?? 'user' }}" data-public="{{ $user->public_name ? 1 : 0 }}" data-avatar="{{ $user->avatar ? url('avatars/' . $user->avatar) : '' }}" data-user_id="{!!$user->id!!}">
+										<button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#user_modal" data-name="{{ $user->name }}" data-email="{{ $user->email }}" data-category="{{ $user->category }}" data-role="{{ $user->role ?? 'user' }}" data-public="{{ $user->public_name ? 1 : 0 }}" data-avatar="{{ $user->avatar ? url('avatars/' . $user->avatar) : '' }}" data-user_id="{{ $user->id }}">
 																					<i class="bi bi-pencil"></i>
 																				</button>
 										@if($user->id !== auth()->id())

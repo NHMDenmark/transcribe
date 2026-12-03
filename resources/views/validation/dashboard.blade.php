@@ -190,8 +190,8 @@ if (!function_exists('status_translate')) {
                                 $field_name = $collaborative_field->field->name ?? 0;
                             ?>
                                 <tr>
-                                    <td data-col="id" class="<?php echo trim($hide('id')); ?>"><?php echo $collaborative_field->id; ?></td>
-                                    <td data-col="specimen" class="<?php echo trim($hide('specimen')); ?>"><a href="{{URL('projects/' .$project_id . '/' . $specimen_id )}}"><?php echo $collaborative_field->specimen_id; ?></a></td>
+                                    <td data-col="id" class="<?php echo trim($hide('id')); ?>"><?php echo e($collaborative_field->id); ?></td>
+                                    <td data-col="specimen" class="<?php echo trim($hide('specimen')); ?>"><a href="{{URL('projects/' .$project_id . '/' . $specimen_id )}}"><?php echo e($collaborative_field->specimen_id); ?></a></td>
                                     <td data-col="project" class="<?php echo trim($hide('project')); ?>"><?php
                                         if ($project_id && isset($projectNames[$project_id])) {
                                             echo '<a href="' . e(url('projects/' . $project_id)) . '">' . e($projectNames[$project_id]) . '</a>';
@@ -199,14 +199,14 @@ if (!function_exists('status_translate')) {
                                             echo '&mdash;';
                                         }
                                     ?></td>
-                                    <td data-col="field" class="<?php echo trim($hide('field')); ?>"><?php echo $field_name; ?></td>
-                                    <td data-col="position" class="<?php echo trim($hide('position')); ?>"><?php echo $collaborative_field->position; ?></td>
-                                    <td data-col="value" class="<?php echo trim($hide('value')); ?>"><?php echo $collaborative_field->value; ?></td>
+                                    <td data-col="field" class="<?php echo trim($hide('field')); ?>"><?php echo e($field_name); ?></td>
+                                    <td data-col="position" class="<?php echo trim($hide('position')); ?>"><?php echo e($collaborative_field->position); ?></td>
+                                    <td data-col="value" class="<?php echo trim($hide('value')); ?>"><?php echo e($collaborative_field->value); ?></td>
                                     <td data-col="status" class="<?php echo trim($hide('status')); ?>"><?php echo status_translate($collaborative_field->status); ?></td>
-                                    <td data-col="error" class="<?php echo trim($hide('error')); ?>"><?php echo $collaborative_field->error; ?></td>
-                                    <td data-col="created_at" class="<?php echo trim($hide('created_at')); ?>"><?php echo $collaborative_field->created_at; ?></td>
-                                    <td data-col="updated_at" class="<?php echo trim($hide('updated_at')); ?>"><?php echo $collaborative_field->updated_at; ?></td>
-                                    <td data-col="user" class="<?php echo trim($hide('user')); ?>"><?php echo $collaborative_field->user_id ?></td>
+                                    <td data-col="error" class="<?php echo trim($hide('error')); ?>"><?php echo e($collaborative_field->error); ?></td>
+                                    <td data-col="created_at" class="<?php echo trim($hide('created_at')); ?>"><?php echo e($collaborative_field->created_at); ?></td>
+                                    <td data-col="updated_at" class="<?php echo trim($hide('updated_at')); ?>"><?php echo e($collaborative_field->updated_at); ?></td>
+                                    <td data-col="user" class="<?php echo trim($hide('user')); ?>"><?php echo e($collaborative_field->user_id); ?></td>
                                     <td>
                                         <div class="d-flex flex-wrap gap-1">
                                         <?php

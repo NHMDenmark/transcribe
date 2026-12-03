@@ -34,14 +34,11 @@
           foreach ($group['comments'] as $comment) {
           ?>
             <li class="list-group-item">
-              <?php
-              $msg = preg_replace('/((http|ftp|https):\/\/[\w-]+(\.[\w-]+)+([\w.,@?^=%&amp;:\/~+#-]*[\w@?^=%&amp;\/~+#-])?)/', '<a href="\1" target="_blank">\1</a>', $comment->value);
-              ?>
               <div class="d-flex">
                 <div class="flex-grow-1 ms-3">
                   <p class="m-0">{!! display_avatar($comment->user, 22) !!} <strong>{{ display_name($comment->user) }}</strong></p>
-                  <?php echo $msg; ?><br>
-                  <small class="text-muted">{!!substr($comment->created_at, 0, -3)!!}</small>
+                  {!! comment_html($comment->value) !!}<br>
+                  <small class="text-muted">{{ substr($comment->created_at, 0, -3) }}</small>
                 </div>
               </div>
 

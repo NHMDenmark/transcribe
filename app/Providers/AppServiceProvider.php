@@ -123,22 +123,18 @@ class AppServiceProvider extends ServiceProvider
     public function active_language($languages)
     {
 
-        if (isset($_COOKIE['active_language'])) {
-            $active_language = $_COOKIE['active_language'];
+        // the cookie is set by the language menu, the header by the browser: either counts only when it names a
+        // language of the platform (the value is printed into pages and given to the translator)
+        $known = collect($languages)->pluck('iso2')->all();
+        $cookie = $_COOKIE['active_language'] ?? null;
+        $header = substr((string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''), 0, 2);
+
+        if (is_string($cookie) && in_array($cookie, $known, true)) {
+            $active_language = $cookie;
+        } elseif (in_array($header, $known, true)) {
+            $active_language = $header;
         } else {
-            if (!empty($_SERVER['HTTP_ACCEPT_LANGUAGE'])) {
-                $lang = substr($_SERVER['HTTP_ACCEPT_LANGUAGE'], 0, 2);
-                $acceptLang = array();
-                foreach ($languages as $language) {
-                    $acceptLang[] = $language->iso2;
-                }
-
-                $lang = in_array($lang, $acceptLang) ? $lang : 'en';
-
-                $active_language = $lang;
-            } else {
-                $active_language = 'en';
-            }
+            $active_language = 'en';
         }
         App::setLocale($active_language);
         return $active_language;

@@ -77,17 +77,17 @@
 						<tr id="item-{{$field->id}}">
 							<td style="cursor:grab;"><i class="bi bi-grip-vertical"></i></td>
 
-							<td>{!!$field->name!!}</td>
+							<td>{{ $field->name }}</td>
 					-->
-							<td>{!!$field->type!!}</td>
+							<td>{{ $field->type }}</td>
 							<td>{!!truncateMiddle(nl2br($field->option_values))!!}</td>
 							<td>{!!binary_to_yes_no($field->required)!!}</td>
 							<td>{!!binary_to_yes_no($field->deducted)!!}</td>
 							<td>{!!binary_to_yes_no($field->have_doubts)!!}</td>
 							<td>{!!binary_to_yes_no($field->multiple)!!}</td>
-							<td>{!!$field->user_category->category!!}</td>
+							<td>{{ $field->user_category->category }}</td>
 							<td>
-								<button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#field_Modal" data-name="{!!$field->name!!}" data-type="{!!$field->type!!}" data-explode_fields="{!!$field->explode_fields!!}" data-explode_char="{!!$field->explode_char!!}" data-explode_save_direction="{!!$field->explode_save_direction!!}" data-autocomplete="{!!$field->autocomplete!!}" data-option_values="{{$field->option_values}}" data-choices="{{ json_encode($field->choicesForEditor(), JSON_INVALID_UTF8_SUBSTITUTE) }}" data-choices_separator="{{ $field->choices_separator }}" data-required="{!!$field->required!!}" data-deducted="{!!$field->deducted!!}" data-have_doubts="{!!$field->have_doubts!!}" data-multiple="{!!$field->multiple!!}" data-min_user_level="{!!$field->min_user_level!!}" data-na_defaults="{{ $field->na_defaults }}" data-field_id="{!!$field->id!!}" <?php foreach ($languages as $language) {
+								<button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#field_Modal" data-name="{{ $field->name }}" data-type="{{ $field->type }}" data-explode_fields="{{ $field->explode_fields }}" data-explode_char="{{ $field->explode_char }}" data-explode_save_direction="{{ $field->explode_save_direction }}" data-autocomplete="{{ $field->autocomplete }}" data-option_values="{{$field->option_values}}" data-choices="{{ json_encode($field->choicesForEditor(), JSON_INVALID_UTF8_SUBSTITUTE) }}" data-choices_separator="{{ $field->choices_separator }}" data-required="{{ $field->required }}" data-deducted="{{ $field->deducted }}" data-have_doubts="{{ $field->have_doubts }}" data-multiple="{{ $field->multiple }}" data-min_user_level="{{ $field->min_user_level }}" data-na_defaults="{{ $field->na_defaults }}" data-field_id="{{ $field->id }}" <?php foreach ($languages as $language) {
 																																																																																																																																																																					?> data-fields_name_{{$language->iso2}}="<?php echo get_dialogs_simple('fields_name_' . $field->id, $language->iso2); ?>" data-fields_question_{{$language->iso2}}="{{get_dialogs_simple('fields_question_'.$field->id, $language->iso2)}}" data-fields_text_{{$language->iso2}}="{{get_dialogs_simple('fields_text_'.$field->id, $language->iso2)}}" data-fields_helper_{{$language->iso2}}="{{get_dialogs_simple('fields_helper_'.$field->id, $language->iso2)}}" <?php
 																																																																																																																																																																																																																																																																																					}
 																																																																																																																																																																																																																																																																																						?>>
@@ -95,7 +95,7 @@
 								</button>
 							</td>
 							<td>
-								<button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#api_Modal" data-name="{!!$field->name!!}" data-api_table_field="{!!$field->api_table_field!!}" data-explode_fields="{!!$field->explode_fields!!}" data-explode_char="{!!$field->explode_char!!}" data-field_id="{!!$field->id!!}" data-mappings="{{ $field->mapping->toJson() }}" data-required_defaults="{{ json_encode($field->required_defaults ?? new stdClass()) }}" data-concatenate_parts="{{ $field->concatenate_parts ? '1' : '0' }}">
+								<button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#api_Modal" data-name="{{ $field->name }}" data-api_table_field="{{ $field->api_table_field }}" data-explode_fields="{{ $field->explode_fields }}" data-explode_char="{{ $field->explode_char }}" data-field_id="{{ $field->id }}" data-mappings="{{ $field->mapping->toJson() }}" data-required_defaults="{{ json_encode($field->required_defaults ?? new stdClass()) }}" data-concatenate_parts="{{ $field->concatenate_parts ? '1' : '0' }}">
 									<i class="bi bi-link-45deg"></i>
 								</button>
 

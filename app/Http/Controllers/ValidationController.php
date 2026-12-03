@@ -80,8 +80,10 @@ public function index(Request $request)
     }
 
     // Sorting
-    $sort = $request->get('sort', 'id');
-    $direction = $request->get('direction', 'desc');
+    // only the columns the list offers; anything else in the address falls back to the default
+    $allowed_sorts = ['id', 'specimen_id', 'project_id', 'field_id', 'position', 'value', 'status', 'created_at', 'updated_at', 'user_id'];
+    $sort = in_array($request->get('sort'), $allowed_sorts, true) ? $request->get('sort') : 'id';
+    $direction = $request->get('direction') === 'asc' ? 'asc' : 'desc';
     $query->orderBy($sort, $direction);
 
     $collaborative_fields = $query->paginate(20)->withQueryString();

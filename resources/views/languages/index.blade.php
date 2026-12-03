@@ -45,15 +45,15 @@
                     foreach ($languages as $language) {
                     ?>
                         <tr id="item-{{$language->id}}">
-                            <td>{!!$language->text!!}</td>
-                            <td>{!!$language->iso2!!}</td>
+                            <td>{{ $language->text }}</td>
+                            <td>{{ $language->iso2 }}</td>
                             <td>{!!binary_to_yes_no($language->active)!!}</td>
                             <td>{!!binary_to_yes_no($language->master)!!}</td>
                             <td><a href="{{URL('/dialogs/'.$language->id)}}" title="{{ get_dialogs_simple('Edit all dialogs for this language', $active_language) }}"><i class="bi bi-chat-square-text"></i></a>
                             </td>
 
                             <td>
-                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#language_modal" data-text="{!!$language->text!!}" data-iso2="{!!$language->iso2!!}" data-active="{!!$language->active!!}" data-master="{!!$language->master!!}" data-language_id="{!!$language->id!!}">
+                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#language_modal" data-text="{{ $language->text }}" data-iso2="{{ $language->iso2 }}" data-active="{{ $language->active }}" data-master="{{ $language->master }}" data-language_id="{{ $language->id }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
                             </td>

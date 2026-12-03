@@ -810,13 +810,10 @@
                             </strong>
                             <div style="float: right">
                               <small>
-                                <?php echo $comment->created_at; ?>
+                                {{ $comment->created_at }}
                               </small>
                             </div><br>
-                            <?php
-                            $msg = preg_replace('/((http|ftp|https):\/\/[\w-]+(\.[\w-]+)+([\w.,@?^=%&amp;:\/~+#-]*[\w@?^=%&amp;\/~+#-])?)/', '<a href="\1" target="_blank">\1</a>', $comment->value);
-                            echo $msg;
-                            ?>
+                            {!! comment_html($comment->value) !!}
                             <?php
                             if (Auth::check() && $comment->user && Auth::id() == $comment->user->id) {
                             ?>

@@ -25,7 +25,7 @@
             $sum = $top_contributor->validated + $top_contributor->rejected + $top_contributor->submitted;
           ?>
             <li class="list-group-item">
-              <span class="float-end badge rounded-pill text-bg-secondary">{!!$sum!!}</span>
+              <span class="float-end badge rounded-pill text-bg-secondary">{{ $sum }}</span>
               {!! display_avatar($top_contributor, 24) !!} {{ display_name($top_contributor) }}
             </li>
           <?php
@@ -42,7 +42,7 @@
           foreach ($top_contributors_week as $top_contributor) {
           ?>
             <li class="list-group-item">
-              <span class="float-end badge rounded-pill text-bg-secondary">{!!$top_contributor->total!!}</span>
+              <span class="float-end badge rounded-pill text-bg-secondary">{{ $top_contributor->total }}</span>
               {!! display_avatar($top_contributor->user, 24) !!} {{ display_name($top_contributor->user) }}
             </li>
           <?php
@@ -70,18 +70,17 @@
             <li class="list-group-item">
               <?php
               $thumb = $comment->thumbnail;
-              $msg = preg_replace('/((http|ftp|https):\/\/[\w-]+(\.[\w-]+)+([\w.,@?^=%&amp;:\/~+#-]*[\w@?^=%&amp;\/~+#-])?)/', '<a href="\1" target="_blank">\1</a>', $comment->value);
               ?>
               <div class="row">
                 <div class="col-4">
-                  <a href="<?php echo url('projects/' . $project_id . '/' . $specimen_id . '/' . $comment->field->name); ?>">
-                    <img class="mr-3" src="{!!$thumb!!}" alt="{!!$specimen_id!!}" height="75px">
+                  <a href="{{ url('projects/' . $project_id . '/' . $specimen_id . '/' . $comment->field->name) }}">
+                    <img class="mr-3" src="{{ $thumb }}" alt="{{ $specimen_id }}" height="75px">
                   </a>
                 </div>
                 <div class="col-8">
                   <p class="m-0">{!! display_avatar($comment->user, 22) !!} <strong>{{ display_name($comment->user) }}</strong></p>
-                  <?php echo $msg; ?><br>
-                  <small class="text-muted">{!!substr($comment->created_at, 0, -3)!!}</small>
+                  {!! comment_html($comment->value) !!}<br>
+                  <small class="text-muted">{{ substr($comment->created_at, 0, -3) }}</small>
                 </div>
               </div>
             </li>

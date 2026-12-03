@@ -34,12 +34,12 @@
 						<tr id="item-{{$user_category->id}}">
 							<td style="cursor:grab;"><i class="bi bi-grip-vertical"></i></td>
 
-							<td>{!!$user_category->category!!}</td>
+							<td>{{ $user_category->category }}</td>
 					-->
-							<td>{!!$user_category->validations_required!!}</td>
-							<td>{!!$user_category->points!!}</td>
+							<td>{{ $user_category->validations_required }}</td>
+							<td>{{ $user_category->points }}</td>
 							<td>
-								<button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#user_category_Modal" data-category="{!!$user_category->category!!}" data-validations_required="{!!$user_category->validations_required!!}" data-points="{!!$user_category->points!!}" data-user_category_id="{!!$user_category->id!!}" <?php foreach ($languages as $language) {
+								<button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#user_category_Modal" data-category="{{ $user_category->category }}" data-validations_required="{{ $user_category->validations_required }}" data-points="{{ $user_category->points }}" data-user_category_id="{{ $user_category->id }}" <?php foreach ($languages as $language) {
 																																																																																									?> data-user_categories_name_{{$language->iso2}}="<?php echo get_dialogs_simple('user_categories_name_' . $user_category->id, $language->iso2); ?>" data-user_categories_description_{{$language->iso2}}="{!!get_dialogs_simple('user_categories_description_'.$user_category->id, $language->iso2)!!}" <?php
 																																																																																																																																																																					}
 																																																																																																																																																																						?>>
