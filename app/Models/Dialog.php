@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Dialogs extends Model
+class Dialog extends Model
 {
     // Table Name
     protected $table = 'dialogs';

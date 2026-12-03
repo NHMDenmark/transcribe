@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Validate_fields extends Model
+class ValidatedField extends Model
 {
     // Table Name
     protected $table = 'validated_fields';
@@ -16,15 +16,11 @@ class Validate_fields extends Model
 	}
 	
 	public function field() {
-        return $this->belongsTo(Fields::class);
+        return $this->belongsTo(Field::class);
 	}
 
 	public function user(){
         return $this->belongsTo(User::class);
-	}
-	
-	public function collaborative_fields() {
-        return $this->hasMany(Collaborative_fields::class);
 	}
 
 }

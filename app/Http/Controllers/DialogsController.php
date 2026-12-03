@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 
 use App\Models\Language;
-use App\Models\Dialogs;
+use App\Models\Dialog;
 use Auth;
 
 class DialogsController extends Controller
@@ -37,7 +37,7 @@ class DialogsController extends Controller
 
         $values = [];
         foreach (Language::all() as $language) {
-            $entry = Dialogs::where('identifier', '=', $identifier)->where('language', '=', $language->iso2)->first();
+            $entry = Dialog::where('identifier', '=', $identifier)->where('language', '=', $language->iso2)->first();
             $values[$language->iso2] = $entry ? $entry->text : '';
         }
 
@@ -55,11 +55,11 @@ class DialogsController extends Controller
 
         $languages = Language::all();
         foreach ($languages as $language) {
-            $dialog = Dialogs::where('identifier', '=', $request->identifier)->where('language', '=', $language->iso2)->first();
+            $dialog = Dialog::where('identifier', '=', $request->identifier)->where('language', '=', $language->iso2)->first();
 
             if (!isset($dialog)) {
                 // Create dialog
-                $dialog = new Dialogs;
+                $dialog = new Dialog;
                 $dialog->identifier = $request->identifier;
                 $dialog->language = $language->iso2;
             }
@@ -84,9 +84,9 @@ class DialogsController extends Controller
         }
 
         $language = Language::find($language_id);
-        $dialogs = Dialogs::where('language', '=', $language->iso2)->get();
+        $dialogs = Dialog::where('language', '=', $language->iso2)->get();
         $masterlanguage = Language::where('master', '=', '1')->first();
-        $masterdialogs = Dialogs::where('language', '=', $masterlanguage->iso2)->get()->toarray();
+        $masterdialogs = Dialog::where('language', '=', $masterlanguage->iso2)->get()->toarray();
 
         return view('languages.dialogsedit')->with('dialogstoedit', $dialogs)->with('masterdialogs', $masterdialogs);
     }
@@ -100,7 +100,7 @@ class DialogsController extends Controller
      */
     public function update(Request $request)
     {
-        $dialog = Dialogs::find($request->id);
+        $dialog = Dialog::find($request->id);
         $dialog->text = $request->editval;
 
         $dialog->save();

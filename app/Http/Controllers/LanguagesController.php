@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Language;
-use App\Models\Dialogs;
+use App\Models\Dialog;
 
 class LanguagesController extends Controller
 {
@@ -88,10 +88,10 @@ class LanguagesController extends Controller
         if ($request->language_id == '') {
             $master_language = Language::where('master', '=', 1)->pluck('iso2');
 
-            $dialogs = Dialogs::where('language', '=', $master_language)->get();
+            $dialogs = Dialog::where('language', '=', $master_language)->get();
 
             foreach ($dialogs as $dialog) {
-                $new_dialog = new Dialogs;
+                $new_dialog = new Dialog;
                 $new_dialog->identifier = $dialog->identifier;
                 $new_dialog->language = $language->iso2;
 
@@ -189,7 +189,7 @@ class LanguagesController extends Controller
             Storage::delete('public/cover_images/' . $language->cover_image);
         }
 
-        $dialogs = Dialogs::where('language', '=', $language->iso2)->get();
+        $dialogs = Dialog::where('language', '=', $language->iso2)->get();
 
         foreach ($dialogs as $dialog) {
             $dialog->delete();

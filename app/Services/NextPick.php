@@ -2,12 +2,12 @@
 
 namespace App\Services;
 
-use App\Models\Collaborative_fields;
+use App\Models\CollaborativeField;
 use App\Models\Project;
-use App\Models\Specify_fields;
+use App\Models\SpecifyField;
 use App\Models\Specimen;
-use App\Models\User_categories;
-use App\Models\Validate_fields;
+use App\Models\UserCategory;
+use App\Models\ValidatedField;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -32,7 +32,7 @@ class NextPick
             $user_points = auth()->user()->visibilityPoints();
         } else {
             $user_id = session()->getId();
-            $user_points = User_categories::min('points');
+            $user_points = UserCategory::min('points');
         }
 
         $project = Project::find($project_id);
@@ -58,7 +58,7 @@ class NextPick
         // validated within the platform, provided by the Specify import, or already submitted by them
         $done = [];
         foreach (
-            Validate_fields::where('status', '=', 1)
+            ValidatedField::where('status', '=', 1)
                 ->whereIn('specimen_id', $project_specimens)
                 ->whereIn('field_id', $project_field_ids)
                 ->get(['specimen_id', 'field_id']) as $row
@@ -66,7 +66,7 @@ class NextPick
             $done[$row->specimen_id . '*' . $row->field_id] = true;
         }
         foreach (
-            Specify_fields::where('status', '>', 0)
+            SpecifyField::where('status', '>', 0)
                 ->whereIn('specimen_id', $project_specimens)
                 ->whereIn('field_id', $project_field_ids)
                 ->where('value', '!=', '')
@@ -76,7 +76,7 @@ class NextPick
             $done[$row->specimen_id . '*' . $row->field_id] = true;
         }
         foreach (
-            Collaborative_fields::where('user_id', '=', $user_id)
+            CollaborativeField::where('user_id', '=', $user_id)
                 ->where('status', '>', 0)
                 ->whereIn('specimen_id', $project_specimens)
                 ->whereIn('field_id', $project_field_ids)
@@ -94,7 +94,7 @@ class NextPick
 
         // first: combinations with pending contributions from other people (so consensus is reached sooner)
         foreach (
-            Collaborative_fields::where('status', '=', 1)
+            CollaborativeField::where('status', '=', 1)
                 ->where('user_id', '!=', $user_id)
                 ->whereIn('specimen_id', $project_specimens)
                 ->whereIn('field_id', $project_field_ids)

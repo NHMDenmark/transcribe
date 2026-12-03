@@ -6,7 +6,7 @@ use App\Exceptions\SyncAborted;
 use App\Models\Project;
 use App\Models\SyncRun;
 use App\Models\User;
-use App\Models\Validate_fields;
+use App\Models\ValidatedField;
 use App\Notifications\SyncRunFailed;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
@@ -30,7 +30,7 @@ class SyncRunner
     /** What is waiting to be sent for a project. */
     public function pending(Project $project)
     {
-        return Validate_fields::where('project_id', $project->id)->whereIn('status', [1, 6])->whereHas('field.mapping');
+        return ValidatedField::where('project_id', $project->id)->whereIn('status', [1, 6])->whereHas('field.mapping');
     }
 
     public function run(Project $project, string $trigger = 'auto', ?int $userId = null): SyncRun
@@ -87,12 +87,12 @@ class SyncRunner
     public function manual($targetId, bool $dryRun, ?int $userId): ?string
     {
         if ($targetId) {
-            $records = Validate_fields::where('id', $targetId)->whereHas('field.mapping')->get();
+            $records = ValidatedField::where('id', $targetId)->whereHas('field.mapping')->get();
             if ($records->isEmpty()) {
                 return null;
             }
         } else {
-            $records = Validate_fields::whereIn('status', [1, 6])->whereHas('field.mapping')->orderBy('id')->limit(1)->get();
+            $records = ValidatedField::whereIn('status', [1, 6])->whereHas('field.mapping')->orderBy('id')->limit(1)->get();
         }
 
         $failure = null;
@@ -132,7 +132,7 @@ class SyncRunner
 
     private function finish(SyncRun $run, ?Project $project, array $ids, string $output, ?string $failure, bool $notify = true): SyncRun
     {
-        $status = fn (int $s) => Validate_fields::whereIn('id', $ids)->where('status', $s)->count();
+        $status = fn (int $s) => ValidatedField::whereIn('id', $ids)->where('status', $s)->count();
 
         $run->sent = $status(2);
         $run->errors = $status(3);

@@ -3,13 +3,13 @@
 namespace Tests\Feature;
 
 use App\Services\SpecifySync;
-use App\Models\Fields;
-use App\Models\Fields_mapping;
+use App\Models\Field;
+use App\Models\FieldMapping;
 use App\Models\Project;
 use App\Models\Specimen;
 use App\Models\User;
-use App\Models\User_categories;
-use App\Models\Validate_fields;
+use App\Models\UserCategory;
+use App\Models\ValidatedField;
 use App\Services\SpecifyClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -20,7 +20,7 @@ class ConflictResolutionTest extends TestCase
 
     private function user(int $category): User
     {
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = $category;
         $cat->category = 'c' . $category;
         $cat->points = 0;
@@ -40,7 +40,7 @@ class ConflictResolutionTest extends TestCase
     }
 
     /** A validated entoLocality 'Boserup|55.9|12.3' mapped to collectingevent.locality.{localityname,latitude1,longitude1}. */
-    private function conflictRecord(int $status = 4, array $projectAttrs = []): Validate_fields
+    private function conflictRecord(int $status = 4, array $projectAttrs = []): ValidatedField
     {
         $project = new Project();
         $project->name = 'Conflict Project';
@@ -51,7 +51,7 @@ class ConflictResolutionTest extends TestCase
         }
         $project->save();
 
-        $field = new Fields();
+        $field = new Field();
         $field->name = 'entoLocality';
         $field->type = 'text';
         $field->position = 1;
@@ -60,14 +60,14 @@ class ConflictResolutionTest extends TestCase
         $field->save();
 
         foreach (['localityname', 'latitude1', 'longitude1'] as $part => $leaf) {
-            $root = Fields_mapping::create(['field_id' => $field->id, 'part' => (string) $part, 'api_table_field' => 'CollectionObject.collectingevent', 'type' => 'node']);
-            $locality = Fields_mapping::create(['field_id' => $field->id, 'part' => (string) $part, 'api_table_field' => 'CollectingEvent.locality', 'type' => 'node', 'parent' => $root->id]);
-            Fields_mapping::create(['field_id' => $field->id, 'part' => (string) $part, 'api_table_field' => 'Locality.' . $leaf, 'type' => 'pick', 'parent' => $locality->id]);
+            $root = FieldMapping::create(['field_id' => $field->id, 'part' => (string) $part, 'api_table_field' => 'CollectionObject.collectingevent', 'type' => 'node']);
+            $locality = FieldMapping::create(['field_id' => $field->id, 'part' => (string) $part, 'api_table_field' => 'CollectingEvent.locality', 'type' => 'node', 'parent' => $root->id]);
+            FieldMapping::create(['field_id' => $field->id, 'part' => (string) $part, 'api_table_field' => 'Locality.' . $leaf, 'type' => 'pick', 'parent' => $locality->id]);
         }
 
         Specimen::create(['specimen_id' => '999040', 'project_id' => $project->id, 'images' => 'a.jpg|b.jpg']);
 
-        $record = new Validate_fields();
+        $record = new ValidatedField();
         $record->value = 'Boserup|55.9|12.3';
         $record->position = 1;
         $record->specimen_id = '999040';
@@ -187,16 +187,16 @@ class ConflictResolutionTest extends TestCase
         $project->sync_root_field = 'text1';
         $project->save();
 
-        $field = new Fields();
+        $field = new Field();
         $field->name = 'sampleNumber';
         $field->type = 'text';
         $field->position = 1;
         $field->save();
-        Fields_mapping::create(['field_id' => $field->id, 'part' => '0', 'api_table_field' => 'Preparation.samplenumber', 'type' => 'write']);
+        FieldMapping::create(['field_id' => $field->id, 'part' => '0', 'api_table_field' => 'Preparation.samplenumber', 'type' => 'write']);
 
         Specimen::create(['specimen_id' => 'P-17', 'project_id' => $project->id, 'images' => 'a.jpg']);
 
-        $record = new Validate_fields();
+        $record = new ValidatedField();
         $record->value = 'S1';
         $record->position = 1;
         $record->specimen_id = 'P-17';

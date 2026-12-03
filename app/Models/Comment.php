@@ -4,10 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Collaborative_fields extends Model
+class Comment extends Model
 {
     // Table Name
-    protected $table = 'collaborative_fields';
+    protected $table = 'comments';
     // Primary Key
     public $primaryKey = 'id';
 
@@ -16,10 +16,11 @@ class Collaborative_fields extends Model
 	}
 	
 	public function field() {
-        return $this->belongsTo(Fields::class);
+        return $this->belongsTo(Field::class);
 	}
 
 	public function user(){
         return $this->belongsTo(User::class);
 	}
+	
 }

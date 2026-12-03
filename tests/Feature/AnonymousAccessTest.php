@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
-use App\Models\Fields;
+use App\Models\CollaborativeField;
+use App\Models\Field;
 use App\Models\Project;
 use App\Models\Setting;
 use App\Models\Specimen;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,13 +17,13 @@ class AnonymousAccessTest extends TestCase
     use RefreshDatabase;
 
     private Project $project;
-    private Fields $field;
+    private Field $field;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;
@@ -36,7 +36,7 @@ class AnonymousAccessTest extends TestCase
         $this->project->field_view_default = 'all';
         $this->project->save();
 
-        $this->field = new Fields();
+        $this->field = new Field();
         $this->field->name = 'locality';
         $this->field->type = 'text';
         $this->field->position = 1;
@@ -126,7 +126,7 @@ class AnonymousAccessTest extends TestCase
 
         $this->submitAsVisitor()->assertRedirect(route('login'));
         $this->get('/autocomplete?id=' . $this->field->id . '&query=abc')->assertRedirect(route('login'));
-        $this->assertSame(0, Collaborative_fields::count());
+        $this->assertSame(0, CollaborativeField::count());
     }
 
     public function test_a_visitor_who_may_only_browse_is_told_and_the_submit_buttons_are_off(): void
@@ -139,7 +139,7 @@ class AnonymousAccessTest extends TestCase
     public function test_a_visitor_can_read_the_comments_of_a_specimen_and_gets_no_delete_button(): void
     {
         $author = $this->user();
-        $comment = new \App\Models\Comments();
+        $comment = new \App\Models\Comment();
         $comment->value = 'Looks like Boserup to me';
         $comment->specimen_id = 999090;
         $comment->field_id = $this->field->id;
@@ -167,7 +167,7 @@ class AnonymousAccessTest extends TestCase
 
         $this->submitAsVisitor()->assertSessionHasNoErrors();
 
-        $row = Collaborative_fields::firstOrFail();
+        $row = CollaborativeField::firstOrFail();
         $this->assertSame('Boserup', $row->value);
         $this->assertFalse(is_numeric($row->user_id));          // a session id, not a user id
         $this->assertSame(20, (int) $row->points);              // the lowest level's points

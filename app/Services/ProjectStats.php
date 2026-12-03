@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Models\Project;
-use App\Models\Specify_fields;
-use App\Models\Validate_fields;
+use App\Models\SpecifyField;
+use App\Models\ValidatedField;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,13 +30,13 @@ class ProjectStats
 
             $possible_fields = DB::table('fields')->whereIn('id', $project_fields)->where('parent', '=', 0)->pluck('id');
             $project->possible_fields = $possible_fields->count();
-            $Valid_fields = Validate_fields::where('status', '=', 1)->whereIn('specimen_id', $project_specimens)->whereIn('field_id', $possible_fields)->groupBy('specimen_id', 'field_id')->get();
+            $Valid_fields = ValidatedField::where('status', '=', 1)->whereIn('specimen_id', $project_specimens)->whereIn('field_id', $possible_fields)->groupBy('specimen_id', 'field_id')->get();
             $Valid_fields_count = array();
             foreach ($Valid_fields as $Valid_field) {
                 $Valid_fields_count[] = $Valid_field->specimen_id . '_' . $Valid_field->field_id;
             }
             // Check which specimens and fields have been imported from the collection database for this project to exclude them
-            $specify_fields = Specify_fields::where('status', '>', 0)->whereIn('specimen_id', $project_specimens)->whereIn('field_id', $possible_fields)->where('value', '!=', '')->where('value', 'NOT LIKE', '%|')->where('value', 'NOT LIKE', '|%')->get();
+            $specify_fields = SpecifyField::where('status', '>', 0)->whereIn('specimen_id', $project_specimens)->whereIn('field_id', $possible_fields)->where('value', '!=', '')->where('value', 'NOT LIKE', '%|')->where('value', 'NOT LIKE', '|%')->get();
             foreach ($specify_fields as $Valid_field) {
                 $Valid_fields_count[] = $Valid_field->specimen_id . '_' . $Valid_field->field_id;
             }

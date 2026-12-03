@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
+use App\Models\CollaborativeField;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -10,9 +10,9 @@ class BackfillDisplayedAtTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function row(string $user, string $specimen, string $createdAt, ?string $displayedAt = null): Collaborative_fields
+    private function row(string $user, string $specimen, string $createdAt, ?string $displayedAt = null): CollaborativeField
     {
-        $r = new Collaborative_fields();
+        $r = new CollaborativeField();
         $r->value = 'x';
         $r->position = 1;
         $r->specimen_id = $specimen;

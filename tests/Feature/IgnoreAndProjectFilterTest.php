@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
-use App\Models\Fields;
+use App\Models\CollaborativeField;
+use App\Models\Field;
 use App\Models\Project;
 use App\Models\User;
-use App\Models\User_categories;
-use App\Models\Validate_fields;
+use App\Models\UserCategory;
+use App\Models\ValidatedField;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
@@ -16,7 +16,7 @@ class IgnoreAndProjectFilterTest extends TestCase
 {
     use RefreshDatabase;
 
-    private Fields $field;
+    private Field $field;
     private Project $alpha;
     private Project $beta;
 
@@ -24,13 +24,13 @@ class IgnoreAndProjectFilterTest extends TestCase
     {
         parent::setUp();
 
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;
         $cat->save();
 
-        $this->field = new Fields();
+        $this->field = new Field();
         $this->field->name = 'locality';
         $this->field->type = 'text';
         $this->field->position = 1;
@@ -68,9 +68,9 @@ class IgnoreAndProjectFilterTest extends TestCase
         return $p;
     }
 
-    private function validated(string $value, ?Project $project, int $status = 1): Validate_fields
+    private function validated(string $value, ?Project $project, int $status = 1): ValidatedField
     {
-        $v = new Validate_fields();
+        $v = new ValidatedField();
         $v->value = $value;
         $v->position = 0;
         $v->specimen_id = '9' . random_int(10000, 99999);
@@ -83,9 +83,9 @@ class IgnoreAndProjectFilterTest extends TestCase
         return $v;
     }
 
-    private function submission(string $value, ?Project $project, int $userId): Collaborative_fields
+    private function submission(string $value, ?Project $project, int $userId): CollaborativeField
     {
-        $c = new Collaborative_fields();
+        $c = new CollaborativeField();
         $c->value = $value;
         $c->position = 0;
         $c->specimen_id = '9' . random_int(10000, 99999);
@@ -113,7 +113,7 @@ class IgnoreAndProjectFilterTest extends TestCase
         $this->assertSame(7, (int) $waiting->fresh()->status);
         $this->assertSame(7, (int) $failed->fresh()->status);
         // the sync only ever takes records waiting (1) or approved to overwrite (6)
-        $this->assertSame(0, Validate_fields::whereIn('status', [1, 6])->count());
+        $this->assertSame(0, ValidatedField::whereIn('status', [1, 6])->count());
     }
 
     public function test_what_is_already_in_specify_or_being_resolved_cannot_be_set_aside(): void

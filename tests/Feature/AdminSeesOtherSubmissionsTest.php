@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
-use App\Models\Fields;
+use App\Models\CollaborativeField;
+use App\Models\Field;
 use App\Models\Project;
 use App\Models\Specimen;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,7 +17,7 @@ class AdminSeesOtherSubmissionsTest extends TestCase
 
     private function user(int $category, string $name, ?string $role = null): User
     {
-        $cat = User_categories::find($category) ?? new User_categories();
+        $cat = UserCategory::find($category) ?? new UserCategory();
         $cat->id = $category;
         $cat->category = 'c' . $category;
         $cat->points = $category === 1 ? 60 : 20;
@@ -36,9 +36,9 @@ class AdminSeesOtherSubmissionsTest extends TestCase
         return $user;
     }
 
-    private function submit(User $user, Project $project, Fields $field, string $value, int $points = 20, int $status = 1, int $position = 1): void
+    private function submit(User $user, Project $project, Field $field, string $value, int $points = 20, int $status = 1, int $position = 1): void
     {
-        $row = new Collaborative_fields();
+        $row = new CollaborativeField();
         $row->value = $value;
         $row->position = $position;
         $row->specimen_id = '999050';
@@ -59,7 +59,7 @@ class AdminSeesOtherSubmissionsTest extends TestCase
         $project->field_view_default = 'all';
         $project->save();
 
-        $field = new Fields();
+        $field = new Field();
         $field->name = 'locality';
         $field->type = 'text';
         $field->position = 1;

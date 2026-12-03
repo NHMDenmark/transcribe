@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Models\Project;
 use App\Models\Specimen;
 use App\Models\User;
-use App\Models\User_categories;
-use App\Models\Validate_fields;
+use App\Models\UserCategory;
+use App\Models\ValidatedField;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,7 +16,7 @@ class RoleAccessTest extends TestCase
 
     private function user(string $role, int $level = 5): User
     {
-        $cat = User_categories::find($level) ?? new User_categories();
+        $cat = UserCategory::find($level) ?? new UserCategory();
         $cat->id = $level;
         $cat->category = 'level ' . $level;
         $cat->points = $level * 10;
@@ -220,7 +220,7 @@ class RoleAccessTest extends TestCase
         $other = $this->project($this->user('admin'));
 
         $make = function (Project $project) {
-            $r = new Validate_fields();
+            $r = new ValidatedField();
             $r->value = 'v';
             $r->position = 1;
             $r->specimen_id = '1';
@@ -249,7 +249,7 @@ class RoleAccessTest extends TestCase
         $other = $this->project($this->user('admin'));
 
         foreach ([[$mine, 'MINE-RECORD'], [$other, 'OTHER-RECORD']] as [$project, $value]) {
-            $r = new Validate_fields();
+            $r = new ValidatedField();
             $r->value = $value;
             $r->position = 1;
             $r->specimen_id = '1';

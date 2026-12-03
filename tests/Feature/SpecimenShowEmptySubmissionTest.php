@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
-use App\Models\Fields;
+use App\Models\CollaborativeField;
+use App\Models\Field;
 use App\Models\Project;
 use App\Models\Specimen;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -22,7 +22,7 @@ class SpecimenShowEmptySubmissionTest extends TestCase
 
     private function setUpOwnSubmission(string $value): array
     {
-        $category = new User_categories();
+        $category = new UserCategory();
         $category->category = 'tester';
         $category->points = 0;
         $category->save();
@@ -43,7 +43,7 @@ class SpecimenShowEmptySubmissionTest extends TestCase
         $project->field_view_default = 'all';
         $project->save();
 
-        $field = new Fields();
+        $field = new Field();
         $field->name = 'endDate';
         $field->min_user_level = $category->id;
         $field->type = 'text';
@@ -54,7 +54,7 @@ class SpecimenShowEmptySubmissionTest extends TestCase
 
         Specimen::create(['specimen_id' => '999030', 'project_id' => $project->id, 'images' => 'x.jpg']);
 
-        $row = new Collaborative_fields();
+        $row = new CollaborativeField();
         $row->value = $value;
         $row->position = 1;
         $row->specimen_id = '999030';

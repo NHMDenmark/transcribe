@@ -741,7 +741,7 @@ $j('#api_Modal').on('show.bs.modal', function (event) {
         <div class="col-sm-3">
             <select class="form-select action-select" name="levels[${currentNodeId}][action]">
                 <option value="">${STR_ACTION_PLACEHOLDER}</option>
-                {{-- node/write/pick are Fields_mapping.type's stored values, not display
+                {{-- node/write/pick are FieldMapping.type's stored values, not display
                      labels — like the field-type <option>s above, not localized on purpose. --}}
                 <option value="node">node</option>
                 <option value="write">write</option>

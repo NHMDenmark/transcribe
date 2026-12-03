@@ -6,7 +6,7 @@ use App\Http\Controllers\HelpController;
 use App\Models\Language;
 use App\Models\Project;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
@@ -27,7 +27,7 @@ class HelpHintTest extends TestCase
         $language->iso2 = 'en';
         $language->master = 1;
         $language->save();
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;

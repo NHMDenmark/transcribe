@@ -6,7 +6,7 @@ use App\Models\Language;
 use App\Models\Project;
 use App\Models\Setting;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -30,7 +30,7 @@ class SelfRegistrationTest extends TestCase
         $language->master = 1;
         $language->save();
         foreach ([[9, 'Validator', null, 60], [1, 'Basic', 0, 10], [2, 'Beginner', 10, 20]] as [$id, $name, $validations, $points]) {
-            $cat = new User_categories();
+            $cat = new UserCategory();
             $cat->id = $id;
             $cat->category = $name;
             $cat->validations_required = $validations;

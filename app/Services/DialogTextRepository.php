@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Dialogs;
+use App\Models\Dialog;
 
 /**
  * Single source of truth for "all dialog texts for a language", replacing
@@ -39,7 +39,7 @@ class DialogTextRepository
             $plain = [];
             $html = [];
 
-            foreach (Dialogs::where('language', $language)->get() as $dialog) {
+            foreach (Dialog::where('language', $language)->get() as $dialog) {
                 $html[$dialog->identifier] = $dialog->text;
                 $plain[$dialog->identifier] = strip_tags($dialog->text);
             }

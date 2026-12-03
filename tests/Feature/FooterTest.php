@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Fields;
+use App\Models\Field;
 use App\Models\FooterBlock;
 use App\Models\Language;
 use App\Models\Navigation;
@@ -10,7 +10,7 @@ use App\Models\Project;
 use App\Models\Setting;
 use App\Models\Specimen;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use App\Services\ContentTexts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -29,7 +29,7 @@ class FooterTest extends TestCase
             $language->iso2 = $iso;
             $language->save();
         }
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;
@@ -186,7 +186,7 @@ class FooterTest extends TestCase
         $project->active = 1;
         $project->field_view_default = 'all';
         $project->save();
-        $field = new Fields();
+        $field = new Field();
         $field->name = 'locality';
         $field->type = 'text';
         $field->position = 1;

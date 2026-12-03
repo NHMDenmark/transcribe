@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -24,7 +24,7 @@ class LoginBehindProxyTest extends TestCase
 
     private function volunteer(): User
     {
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;

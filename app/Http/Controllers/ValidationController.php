@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use App\Models\Fields;
-use App\Models\Validate_fields;
+use App\Models\Field;
+use App\Models\ValidatedField;
 
 class ValidationController extends Controller
 {
@@ -34,7 +34,7 @@ public function index(Request $request)
     // 'field.mapping' lets the view grey out the Sync button for fields with
     // no API mapping configured, instead of linking to a sync attempt that's
     // guaranteed to fail with "no API mapping".
-    $query = Validate_fields::with(['field.mapping']);
+    $query = ValidatedField::with(['field.mapping']);
 
     // Root/admin see everything; a project manager only reaches this list to resolve
     // conflicts, and only for the projects they manage.
@@ -85,7 +85,7 @@ public function index(Request $request)
     $query->orderBy($sort, $direction);
 
     $collaborative_fields = $query->paginate(20)->withQueryString();
-    $fields = Fields::orderBy('name', 'asc')->get();
+    $fields = Field::orderBy('name', 'asc')->get();
 
     // the projects to choose from: all for root/admin, only their own for a project manager
     $projects = \App\Models\Project::orderBy('name')
@@ -106,7 +106,7 @@ public function index(Request $request)
 			$per_page = $request->per_page;
 		}
 
-		$validated = Validate_fields::where('id', '>', $start_id)->where('status', '=', 1)->simplePaginate($per_page)->appends(request()->query());
+		$validated = ValidatedField::where('id', '>', $start_id)->where('status', '=', 1)->simplePaginate($per_page)->appends(request()->query());
 		foreach($validated as $line)
 		{
 			$line->field_name = $line->field->name;
@@ -124,7 +124,7 @@ public function index(Request $request)
 		}
 
 		$columns = ['id', 'specimen_id', 'field_id', 'position', 'value', 'status', 'user_id', 'created_at', 'updated_at'];
-		$validated = Validate_fields::with('field')->where('id', '>', $start_id)->where('status', '=', 1)->get($columns);
+		$validated = ValidatedField::with('field')->where('id', '>', $start_id)->where('status', '=', 1)->get($columns);
 
 		// written straight to the response: no file left behind, and two downloads at once do not mix
 		return response()->streamDownload(function () use ($validated, $columns) {
@@ -145,7 +145,7 @@ public function index(Request $request)
 	 */
 	public function ignore($id)
 	{
-		$record = Validate_fields::findOrFail($id);
+		$record = ValidatedField::findOrFail($id);
 		abort_unless(in_array((int) $record->status, [1, 3], true), 409);
 
 		$record->status = 7;

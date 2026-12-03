@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Project;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -14,7 +14,7 @@ class ProjectSyncOverwriteSettingsTest extends TestCase
 
     private function admin(): User
     {
-        $category = new User_categories();
+        $category = new UserCategory();
         $category->category = 'admin';
         $category->points = 0;
         $category->save();

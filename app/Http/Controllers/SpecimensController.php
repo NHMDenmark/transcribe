@@ -4,14 +4,14 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Specimen;
-use App\Models\Collaborative_fields;
-use App\Models\Validate_fields;
-use App\Models\Specify_fields;
+use App\Models\CollaborativeField;
+use App\Models\ValidatedField;
+use App\Models\SpecifyField;
 use App\Models\User;
 use App\Models\Project;
-use App\Models\User_categories;
-use App\Models\Comments;
-use App\Models\Fields;
+use App\Models\UserCategory;
+use App\Models\Comment;
+use App\Models\Field;
 use App\Services\AutoValidation;
 use App\Services\NextPick;
 use App\Services\ProjectStats;
@@ -87,7 +87,7 @@ class SpecimensController extends Controller
 
 		} else {
 			$user_id = session()->getId();
-			$user_points = User_categories::min('points');
+			$user_points = UserCategory::min('points');
 		}
 
 		$field_view = field_view_for($project);
@@ -100,11 +100,11 @@ class SpecimensController extends Controller
 		//in "one field at a time" mode, a bare specimen URL (or a request for a
 		//field the user does not work on here) is resolved to the first field of
 		//this specimen still outstanding for the user
-		$requested_id = $fieldtosubmit ? Fields::where('name', '=', $fieldtosubmit)->value('id') : null;
+		$requested_id = $fieldtosubmit ? Field::where('name', '=', $fieldtosubmit)->value('id') : null;
 		if ($field_view === 'single' && $project->id != 0 && (!$requested_id || !in_array($requested_id, $allowed_ids))) {
 			$remaining = outstanding_fields_for($specimen_id, $project, $user_id);
 			if (!empty($remaining)) {
-				$first_field = Fields::where('id', '=', $remaining[0])->value('name');
+				$first_field = Field::where('id', '=', $remaining[0])->value('name');
 				return redirect('/projects/' . $project_id . '/' . $specimen_id . '/' . $first_field);
 			}
 			//this specimen is done for the user — move on to the next one
@@ -112,7 +112,7 @@ class SpecimensController extends Controller
 		}
 
 		//find the field requested. It may be one field, or none (for the full form)
-		$field_id = Fields::where('name', '=', $fieldtosubmit)->value('id');
+		$field_id = Field::where('name', '=', $fieldtosubmit)->value('id');
 		//store this specimen_id on session to not display it again if skiped by the user
 		if ($field_id == '') {
 			$field_id = '%';
@@ -137,18 +137,18 @@ class SpecimensController extends Controller
 		}
 
 		//get the values submitted by this user to the fields displayed in this form, in order to show the submitted values instead of blank fields
-		$Collaborative_fields = Collaborative_fields::where('user_id', '=', $user_id)->where('specimen_id', '=', $specimen_id)->where('field_id', 'LIKE', $field_id)->where('status', '>', 0)->orderby('position')->get()->toarray();
+		$Collaborative_fields = CollaborativeField::where('user_id', '=', $user_id)->where('specimen_id', '=', $specimen_id)->where('field_id', 'LIKE', $field_id)->where('status', '>', 0)->orderby('position')->get()->toarray();
 		//the view reads valid_value on every row; only rows with a validated counterpart get one below
 		$Collaborative_fields = array_map(fn($row) => $row + ['valid_value' => ''], $Collaborative_fields);
 
 		//for the fields displayed in form, get all the values already valid (either the ones valideted within the platform, or the ones comming from the herbarium database)
-		$Valid_fields = Validate_fields::where([
+		$Valid_fields = ValidatedField::where([
 			['status', '=', 1],
 			['specimen_id', '=', $specimen_id],
 			['field_id', 'LIKE', $field_id]
 		])->orderby('position')->orderby('id')->get()->toarray();
 
-		$specify_fields = Specify_fields::where([
+		$specify_fields = SpecifyField::where([
 			['status', '>', 0],
 			['specimen_id', '=', $specimen_id],
 			['field_id', 'LIKE', $field_id],
@@ -185,7 +185,7 @@ class SpecimensController extends Controller
 			$array_image[] = $image;
 		}
 
-		$comments = Comments::where('specimen_id', '=', $specimen_id)->where('field_id', 'LIKE', $field_id)->where('status', '=', 1)->orderby('id')->get();
+		$comments = Comment::where('specimen_id', '=', $specimen_id)->where('field_id', 'LIKE', $field_id)->where('status', '=', 1)->orderby('id')->get();
 
 		//what the other users submitted (still pending) on these fields, to pick one to use: shown to the
 		// audience the project chose (with no real project, only root/admin)
@@ -212,7 +212,7 @@ class SpecimensController extends Controller
 	{
 		$project = $project_id != 0 ? Project::find($project_id) : null;
 
-		$rows = Collaborative_fields::with('user')
+		$rows = CollaborativeField::with('user')
 			->where('specimen_id', $specimen_id)
 			->where('field_id', 'LIKE', $field_id)
 			->where('status', 1)
@@ -275,7 +275,7 @@ class SpecimensController extends Controller
 			$user_category = auth()->user()->category;
 		} else {
 			$user_id = session()->getId();
-			$points = User_categories::min('points');   // an anonymous visitor counts with the lowest level's points
+			$points = UserCategory::min('points');   // an anonymous visitor counts with the lowest level's points
 		}
 
 		$specimen_id = $request->specimen_id;
@@ -295,7 +295,7 @@ class SpecimensController extends Controller
 		}
 
 		foreach ($request->input('field') as $field_id => $field_value) {
-			$field = Fields::find($field_id);
+			$field = Field::find($field_id);
 			$fields_position_submited = array();
 			$position = 0;
 			foreach ($field_value as $key => $value) {
@@ -303,7 +303,7 @@ class SpecimensController extends Controller
 				$fields_position_submited[] = $position;
 
 				if ($value == 'keepfield') {
-					$Collaborative_field = new Collaborative_fields;
+					$Collaborative_field = new CollaborativeField;
 				} else {
 					if (is_array($value) && $field->joinsChoices()) {
 						// the ticked options of one line, as one value (a checkboxes field with a separator)
@@ -332,14 +332,14 @@ class SpecimensController extends Controller
 					$deducted = $request->input("deducted.$field_id.$key", 0);
 
 					//set status to 0 for any previous submission by this user to the same field
-					Collaborative_fields::where([
+					CollaborativeField::where([
 						['user_id', 'LIKE', $user_id],
 						['specimen_id', '=', $specimen_id],
 						['field_id', '=', $field_id],
 						['position', '=', $position]
 					])->update(['status' => 0]);
 
-					$Collaborative_field = new Collaborative_fields;
+					$Collaborative_field = new CollaborativeField;
 					$Collaborative_field->value = $concatenated_value;
 					$Collaborative_field->position = $position;
 					$Collaborative_field->specimen_id = $specimen_id;
@@ -355,7 +355,7 @@ class SpecimensController extends Controller
 					$Collaborative_field->displayed_at = $displayed_at;
 					$Collaborative_field->save();
 
-					$fields_existent = Collaborative_fields::where('user_id', '!=', $user_id)->where('specimen_id', '=', $specimen_id)->where('field_id', '=', $field_id)->where('position', '=', $position)->where('status', '=', 1)->pluck('value')->toarray();
+					$fields_existent = CollaborativeField::where('user_id', '!=', $user_id)->where('specimen_id', '=', $specimen_id)->where('field_id', '=', $field_id)->where('position', '=', $position)->where('status', '=', 1)->pluck('value')->toarray();
 
 					$concatenated_value_to_compare = $concatenated_value;
 					$new_array = array_count_values($fields_existent);
@@ -373,7 +373,7 @@ class SpecimensController extends Controller
 			}
 
 			//altera para 0 o status dos registos que foram apagados pelo utilizador
-			Collaborative_fields::where([
+			CollaborativeField::where([
 				['user_id', 'LIKE', $user_id],
 				['specimen_id', '=', $specimen_id],
 				['field_id', '=', $field_id]
@@ -434,10 +434,10 @@ class SpecimensController extends Controller
 			$points = auth()->user()->user_categories->points;
 		} else {
 			$user_id = session()->getId();
-			$points = User_categories::min('points');
+			$points = UserCategory::min('points');
 		}
 
-		$own = Collaborative_fields::where('user_id', 'LIKE', $user_id)
+		$own = CollaborativeField::where('user_id', 'LIKE', $user_id)
 			->where('specimen_id', $data['specimen_id'])
 			->where('field_id', $data['field_id'])
 			->where('position', $data['position'])
@@ -451,13 +451,13 @@ class SpecimensController extends Controller
 			return response()->json(['ok' => true]);
 		}
 
-		Collaborative_fields::where('user_id', 'LIKE', $user_id)
+		CollaborativeField::where('user_id', 'LIKE', $user_id)
 			->where('specimen_id', $data['specimen_id'])
 			->where('field_id', $data['field_id'])
 			->where('position', $data['position'])
 			->update(['status' => 0]);
 
-		$row = new Collaborative_fields;
+		$row = new CollaborativeField;
 		$row->value = $value;
 		$row->position = $data['position'];
 		$row->specimen_id = $data['specimen_id'];
@@ -492,7 +492,7 @@ class SpecimensController extends Controller
 
 		$query = $request->input('query');
 
-		$field = Fields::where('id', '=', $request->id)->first();
+		$field = Field::where('id', '=', $request->id)->first();
 
 		$options = $field->option_values;
 		$explode_char = $field->explode_char ?? '|';
@@ -501,7 +501,7 @@ class SpecimensController extends Controller
 
 		$validated_options_array = array();
 
-		$user_options_array = Collaborative_fields::where('field_id', '=', $request->id)->where('user_id', '=', $user_id)->where('status', '!=', 0)->where('value', 'LIKE', "%$query%")->whereNotIn('value', $options_array)->whereNotIn('value', $validated_options_array)->distinct()->pluck('value')->toArray();
+		$user_options_array = CollaborativeField::where('field_id', '=', $request->id)->where('user_id', '=', $user_id)->where('status', '!=', 0)->where('value', 'LIKE', "%$query%")->whereNotIn('value', $options_array)->whereNotIn('value', $validated_options_array)->distinct()->pluck('value')->toArray();
 
 		$options_list = array_merge($options_array, $validated_options_array, $user_options_array);
 
@@ -530,7 +530,7 @@ class SpecimensController extends Controller
 
 	{
 
-		$data = Comments::select("value as name")->limit(6)->where([
+		$data = Comment::select("value as name")->limit(6)->where([
 			["value", "LIKE", "%{$request->input('query')}%"]
 		])->get()->toArray();
 
@@ -555,7 +555,7 @@ class SpecimensController extends Controller
 
 		$user_id = auth()->user()->id;
 
-		$comment = new Comments;
+		$comment = new Comment;
 		$comment->value = $request->input('comment_value');
 		$comment->specimen_id = $request->input('comment_specimen_id');
 		$comment->field_id = $request->input('comment_field_id');
@@ -572,10 +572,10 @@ class SpecimensController extends Controller
 
 		$last_comment_id = $request->input('last_comment_id');
 
-		$comments = Comments::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->where('status', '=', 1)->get();
+		$comments = Comment::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->where('status', '=', 1)->get();
 
 		$recipients_comments = $comments->where('user_id', '!=', $user_id)->pluck('user_id')->unique();
-		$recipients_collaborative = Collaborative_fields::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->where('user_id', '!=', $user_id)->pluck('user_id')->unique();
+		$recipients_collaborative = CollaborativeField::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->where('user_id', '!=', $user_id)->pluck('user_id')->unique();
 
 		$recipients = $recipients_comments->merge($recipients_collaborative);
 
@@ -637,7 +637,7 @@ Pode consultar o comentário <a href="' . url('projects/0/' . $comment->specimen
 
 	public function delete_comment(request $request)
 	{
-		$comment = Comments::find($request->comment_id);
+		$comment = Comment::find($request->comment_id);
 
 		// Check for correct user
 		if (auth()->user()->id != $comment->user_id) {
@@ -647,7 +647,7 @@ Pode consultar o comentário <a href="' . url('projects/0/' . $comment->specimen
 		$comment->status = 0;
 		$comment->save();
 
-		$new_comments = Comments::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->where('status', '=', 1)->get();
+		$new_comments = Comment::where('specimen_id', '=', $comment->specimen_id)->where('field_id', '=', $comment->field_id)->where('status', '=', 1)->get();
 
 		$view = '';
 		foreach ($new_comments as $new_comment) {

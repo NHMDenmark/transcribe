@@ -2,15 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Models\Fields;
-use App\Models\Fields_mapping;
+use App\Models\Field;
+use App\Models\FieldMapping;
 use App\Models\Language;
 use App\Models\Project;
 use App\Models\Setting;
 use App\Models\SyncRun;
 use App\Models\User;
-use App\Models\User_categories;
-use App\Models\Validate_fields;
+use App\Models\UserCategory;
+use App\Models\ValidatedField;
 use App\Notifications\SyncRunFailed;
 use App\Services\SyncRunner;
 use Carbon\Carbon;
@@ -30,7 +30,7 @@ class AutomaticSyncTest extends TestCase
     /** @var resource|null */
     private $server = null;
     private string $stateFile = '';
-    private Fields $field;
+    private Field $field;
     private Project $project;
 
     protected function setUp(): void
@@ -41,7 +41,7 @@ class AutomaticSyncTest extends TestCase
         $language->iso2 = 'en';
         $language->master = 1;
         $language->save();
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;
@@ -54,11 +54,11 @@ class AutomaticSyncTest extends TestCase
         $this->project->specify_collection = '4';
         $this->project->save();
 
-        $this->field = new Fields();
+        $this->field = new Field();
         $this->field->name = 'Remarks';
         $this->field->type = 'text';
         $this->field->save();
-        Fields_mapping::create(['field_id' => $this->field->id, 'part' => 0, 'api_table_field' => 'Collectionobject.remarks', 'type' => 'write', 'parent' => null]);
+        FieldMapping::create(['field_id' => $this->field->id, 'part' => 0, 'api_table_field' => 'Collectionobject.remarks', 'type' => 'write', 'parent' => null]);
     }
 
     protected function tearDown(): void
@@ -115,9 +115,9 @@ class AutomaticSyncTest extends TestCase
         return json_decode(file_get_contents($this->stateFile), true);
     }
 
-    private function waiting(int $specimen, string $value = 'hello', int $status = 1): Validate_fields
+    private function waiting(int $specimen, string $value = 'hello', int $status = 1): ValidatedField
     {
-        $record = new Validate_fields();
+        $record = new ValidatedField();
         $record->specimen_id = $specimen;
         $record->field_id = $this->field->id;
         $record->position = 1;
@@ -198,7 +198,7 @@ class AutomaticSyncTest extends TestCase
         $this->assertSame(6, $run->sent, '5 waiting + 1 approved, in chunks of two');
         $this->assertSame(0, $run->pending);
         foreach ($ids as $id) {
-            $this->assertSame(2, (int) Validate_fields::find($id)->status);
+            $this->assertSame(2, (int) ValidatedField::find($id)->status);
         }
         $this->assertSame(2, (int) $approved->fresh()->status);
         $this->assertSame(3, (int) $failed->fresh()->status, 'left alone');
@@ -208,15 +208,15 @@ class AutomaticSyncTest extends TestCase
     // ---- objects that Specify has to create from the nested value --------------------------------------------
 
     /** a field that fills the start date of the record's collecting event, as in the real mapping */
-    private function startDateField(): Fields
+    private function startDateField(): Field
     {
-        $field = new Fields();
+        $field = new Field();
         $field->name = 'startDate';
         $field->type = 'text';
         $field->concatenate_parts = 1;
         $field->save();
-        $root = Fields_mapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectionobject.collectingevent', 'type' => 'node', 'parent' => null]);
-        Fields_mapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectingevent.startdate', 'type' => 'write', 'parent' => $root->id]);
+        $root = FieldMapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectionobject.collectingevent', 'type' => 'node', 'parent' => null]);
+        FieldMapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectingevent.startdate', 'type' => 'write', 'parent' => $root->id]);
 
         return $field;
     }
@@ -229,7 +229,7 @@ class AutomaticSyncTest extends TestCase
         ];
     }
 
-    private function startDate(int $specimen): Validate_fields
+    private function startDate(int $specimen): ValidatedField
     {
         $record = $this->waiting($specimen, '1896-04-16');
         $record->field_id = $this->startDateField()->id;
@@ -424,7 +424,7 @@ class AutomaticSyncTest extends TestCase
         $this->assertArrayNotHasKey('puts', $this->state(), 'nothing is written when it cannot be told where');
 
         // with the collection of the project the right one is chosen
-        Validate_fields::where('id', $record->id)->update(['status' => 1, 'error' => null]);   // waiting again
+        ValidatedField::where('id', $record->id)->update(['status' => 1, 'error' => null]);   // waiting again
         $this->project->specify_collection = '7';
         $this->project->save();
         $run = app(SyncRunner::class)->run($this->project);
@@ -704,15 +704,15 @@ class AutomaticSyncTest extends TestCase
     }
 
     /** A value that needs an object Specify does not hold yet: collectingevent.locality.localityname, a pick. */
-    private function localityRecord(int $specimen): Validate_fields
+    private function localityRecord(int $specimen): ValidatedField
     {
-        $field = new Fields();
+        $field = new Field();
         $field->name = 'Locality';
         $field->type = 'text';
         $field->save();
-        $event = Fields_mapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectionobject.collectingevent', 'type' => 'node', 'parent' => null]);
-        $locality = Fields_mapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectingevent.locality', 'type' => 'node', 'parent' => $event->id]);
-        Fields_mapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Locality.localityname', 'type' => 'pick', 'parent' => $locality->id]);
+        $event = FieldMapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectionobject.collectingevent', 'type' => 'node', 'parent' => null]);
+        $locality = FieldMapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectingevent.locality', 'type' => 'node', 'parent' => $event->id]);
+        FieldMapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Locality.localityname', 'type' => 'pick', 'parent' => $locality->id]);
 
         $record = $this->waiting($specimen, 'Boserup');
         $record->field_id = $field->id;
@@ -751,11 +751,11 @@ class AutomaticSyncTest extends TestCase
     {
         $model = [['table' => 'CollectionObject', 'fields' => [['name' => 'remarks'], ['name' => 'catalogNumber']], 'relationships' => []]];
         $this->specify(['datamodel' => $model]);
-        $field = new Fields();
+        $field = new Field();
         $field->name = 'Typo';
         $field->type = 'text';
         $field->save();
-        Fields_mapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectionobject.remarkz', 'type' => 'write', 'parent' => null]);
+        FieldMapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectionobject.remarkz', 'type' => 'write', 'parent' => null]);
         $record = $this->waiting(12, 'x');
         $record->field_id = $field->id;
         $record->save();
@@ -787,14 +787,14 @@ class AutomaticSyncTest extends TestCase
     {
         // the mapping says tree 5 (one discipline's); the discipline of the record's collection uses tree 9
         $this->specify(['extra' => ['collectingevent' => null], 'resources' => ['/api/specify/discipline/1/' => ['id' => 1, 'geographytreedef' => '/api/specify/geographytreedef/9/']]]);
-        $field = new Fields();
+        $field = new Field();
         $field->name = 'Country';
         $field->type = 'text';
         $field->save();
-        $event = Fields_mapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectionobject.collectingevent', 'type' => 'node', 'parent' => null]);
-        $locality = Fields_mapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectingevent.locality', 'type' => 'node', 'parent' => $event->id]);
-        $geography = Fields_mapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Locality.geography', 'type' => 'node', 'parent' => $locality->id]);
-        Fields_mapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Geography.name', 'type' => 'pick', 'parent' => $geography->id, 'rank_id' => '5_200']);
+        $event = FieldMapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectionobject.collectingevent', 'type' => 'node', 'parent' => null]);
+        $locality = FieldMapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectingevent.locality', 'type' => 'node', 'parent' => $event->id]);
+        $geography = FieldMapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Locality.geography', 'type' => 'node', 'parent' => $locality->id]);
+        FieldMapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Geography.name', 'type' => 'pick', 'parent' => $geography->id, 'rank_id' => '5_200']);
         $record = $this->waiting(12, 'Denmark');
         $record->field_id = $field->id;
         $record->save();
@@ -838,13 +838,13 @@ class AutomaticSyncTest extends TestCase
             'schema' => ['Preparation' => ['properties' => ['yesno1' => ['type' => 'boolean']]]],
             'extra' => ['preparations' => [['id' => 7, 'resource_uri' => '/api/specify/preparation/7/', 'remarks' => '', 'preptype' => '/api/specify/preptype/1/']]],
         ]);
-        $field = new Fields();
+        $field = new Field();
         $field->name = 'Preparation remarks';
         $field->type = 'text';
         $field->required_defaults = ['preparation.preptype' => '/api/specify/preptype/5/', 'preparation.yesno1' => 'true', 'preparation.remarks' => 'never replaces what was transcribed'];
         $field->save();
-        $node = Fields_mapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectionobject.preparations', 'type' => 'node', 'parent' => null]);
-        Fields_mapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Preparation.remarks', 'type' => 'write', 'parent' => $node->id]);
+        $node = FieldMapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Collectionobject.preparations', 'type' => 'node', 'parent' => null]);
+        FieldMapping::create(['field_id' => $field->id, 'part' => 0, 'api_table_field' => 'Preparation.remarks', 'type' => 'write', 'parent' => $node->id]);
         $first = $this->waiting(12, 'line one');
         $second = $this->waiting(12, 'line two');
         foreach ([$first, $second] as $i => $record) {

@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Collaborative_fields;
-use App\Models\Validate_fields;
+use App\Models\CollaborativeField;
+use App\Models\ValidatedField;
 
 /**
  * Turns submissions into validated values. A value is validated when the submissions that agree on it add up to
@@ -53,9 +53,9 @@ class AutoValidation
         ];
 
         // the earlier validated value of the line is superseded
-        Validate_fields::where($line)->where('status', '=', 1)->update(['status' => 0]);
+        ValidatedField::where($line)->where('status', '=', 1)->update(['status' => 0]);
 
-        $valid = new Validate_fields;
+        $valid = new ValidatedField;
         $valid->value = $record['value'];
         $valid->position = $record['position'];
         $valid->specimen_id = $record['specimen_id'];
@@ -66,12 +66,12 @@ class AutoValidation
         $valid->save();
 
         // submissions that agree are accepted (2), the others rejected (3)
-        Collaborative_fields::where($line)->where('status', '>', 0)->where('value', '=', $record['value'])
+        CollaborativeField::where($line)->where('status', '>', 0)->where('value', '=', $record['value'])
             ->update(['status' => 2, 'validation_id' => $valid->id]);
-        Collaborative_fields::where($line)->where('status', '>', 0)->where('value', '!=', $record['value'])
+        CollaborativeField::where($line)->where('status', '>', 0)->where('value', '!=', $record['value'])
             ->update(['status' => 3, 'validation_id' => $valid->id]);
 
-        $this->counts->recount(Collaborative_fields::where('validation_id', '=', $valid->id)->where('status', '=', 2)->pluck('user_id')->all());
+        $this->counts->recount(CollaborativeField::where('validation_id', '=', $valid->id)->where('status', '=', 2)->pluck('user_id')->all());
 
         return $valid->id;
     }
@@ -79,7 +79,7 @@ class AutoValidation
     /** Pending submissions grouped by line and value, where the agreeing ones reach the points needed. */
     private function agreed()
     {
-        return Collaborative_fields::groupBy('specimen_id', 'field_id', 'position', 'value', 'project_id')
+        return CollaborativeField::groupBy('specimen_id', 'field_id', 'position', 'value', 'project_id')
             ->selectRaw('specimen_id, field_id, position, value, project_id, sum(points) as sumpoints')
             ->where('status', '=', 1)
             ->having('sumpoints', '>=', self::POINTS_NEEDED);

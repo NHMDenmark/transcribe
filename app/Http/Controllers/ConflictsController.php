@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use App\Models\Specimen;
-use App\Models\Validate_fields;
+use App\Models\ValidatedField;
 use App\Services\ConflictComparison;
 use App\Services\SyncRunner;
 use Illuminate\Support\Facades\Gate;
@@ -23,9 +23,9 @@ class ConflictsController extends Controller
         $this->middleware('auth');
     }
 
-    private function record($id): Validate_fields
+    private function record($id): ValidatedField
     {
-        $record = Validate_fields::with('field.mapping')->findOrFail($id);
+        $record = ValidatedField::with('field.mapping')->findOrFail($id);
         $project = $record->project_id ? Project::find($record->project_id) : null;
 
         // a record with no project is nobody's to resolve but an admin's

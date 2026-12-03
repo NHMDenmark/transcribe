@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
-use App\Models\Fields;
+use App\Models\CollaborativeField;
+use App\Models\Field;
 use App\Models\Project;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
@@ -15,9 +15,9 @@ class SpecimenStoreDisplayedAtTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function submit(?string $displayedAt): Collaborative_fields
+    private function submit(?string $displayedAt): CollaborativeField
     {
-        $category = new User_categories();
+        $category = new UserCategory();
         $category->category = 'tester';
         $category->points = 0;
         $category->save();
@@ -38,7 +38,7 @@ class SpecimenStoreDisplayedAtTest extends TestCase
         $project->field_view_default = 'all';
         $project->save();
 
-        $field = new Fields();
+        $field = new Field();
         $field->name = 'locality';
         $field->type = 'text';
         $field->multiple = 0;
@@ -56,7 +56,7 @@ class SpecimenStoreDisplayedAtTest extends TestCase
 
         $this->actingAs($user)->post('/store_user_response', $payload);
 
-        return Collaborative_fields::where('specimen_id', '999020')->firstOrFail();
+        return CollaborativeField::where('specimen_id', '999020')->firstOrFail();
     }
 
     public function test_displayed_at_from_the_form_is_stored_on_the_submission(): void

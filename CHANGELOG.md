@@ -10,13 +10,24 @@ All notable changes to this project are documented here.
 - **Laravel 13** (was Laravel 10, which no longer receives security fixes). **PHP 8.3 or newer is now required** (8.4 recommended); PHP 8.2 stops receiving security fixes at the end of 2026. Sanctum 4, Tinker 3 and Carbon 3 come with it; `composer audit` reports no advisories.
 - Uploaded images that are validated as `image` (project cover, site logo) no longer accept SVG files, as in Laravel 12 and later: an SVG can carry scripts. JPEG, PNG, GIF, WebP and so on are unchanged.
 - Durations (the *time spent* column, the sync history) are whole, non-negative seconds under Carbon 3 as before.
+- Maintenance is done by commands run by the scheduler, no longer by visiting addresses (see *Removed*). New command `php artisan platform:autovalidate`, which validates whatever already has enough agreement on every specimen (each submission already does it for its own specimen; the command only catches up after an interruption).
+- The nightly recount of contributors also moves people up to the level their validated contributions now reach (for example after the number a level requires was lowered). Levels are never lowered automatically.
+- The manual sync page (*Validation* menu) is shown inside the site, with its menu, instead of as a bare page.
+- After an upload of specimens or a change of a project's fields, only that project's progress is recalculated (it was every project).
+- Internal: the sync with Specify (`ApiController`, 1,600 lines) is now the service `SpecifySync`; validation, the choice of the next specimen and the counts are services too, and controllers no longer call each other. Models and the user-levels controller have consistent class names (`Field`, `FieldOption`, `FieldMapping`, `CollaborativeField`, `ValidatedField`, `SpecifyField`, `Comment`, `Dialog`, `UserCategory`, `WeekReport`, `UserCategoriesController`); the database tables are unchanged.
 
 ### Fixed
 - Debug output (`echo` and `print_r`) in the automatic validation that runs after every submission, and in the *re-evaluate validation* page, is gone: it was written into the response of whoever submitted, before the redirect.
 - The class in `FieldsController.php` is now spelled `FieldsController` (it was `fieldsController`, which Composer reported as not matching its file name).
+- The project page shows the number of specimens again (it was empty).
+- The export of validated values as CSV no longer writes a temporary file into `public/` (two downloads at the same moment could mix), and no longer fails when there is nothing to export.
+- A failed connection while logging in to Specify is logged instead of being printed into the page.
+- Promotion to a higher level tries the levels in order of their points, so a person always ends at the highest level they reach.
 
 ### Removed
-- Code nobody used: empty controller stubs, methods without a route, three views, routes that pointed to methods that do not exist (`/ingest_validated`, `create`/`edit`/`update` of user categories), unused `use` statements, commented-out code (including HTML comments that were sent to every browser), and the Laravel broadcasting leftovers (`BroadcastServiceProvider`, `routes/channels.php`, `config/broadcasting.php`, the `BROADCAST_DRIVER` and `PUSHER_*` lines of `.env.example`). No behaviour changes.
+- Addresses that changed data when visited (GET): `/update_user_counts`, `/users_weekly_report`, `/update_project_stats`, `/promote_users`, `/validate/autovalidate`, `/validate/reevaulate_validation` (a one-off repair of old data), `/build_all_missing_dialogs`, `/update_tree_options` and `/fill_options_from_current` (both broken), and `/ingest_validated_nested` (the same page as `/validate/manual`). Nothing in the interface linked to them; the scheduler already does the counts, the project figures and the weekly ranking. If a cron job on the server called any of them, remove it: the cron line of [the installation guide](docs/installation.md#the-scheduler-cron) is all that is needed.
+- Code nobody used: empty controller stubs, methods without a route, three views, routes that pointed to methods that do not exist (`/ingest_validated`, `create`/`edit`/`update` of user categories), relations that pointed to classes that do not exist, unused `use` statements, commented-out code (including HTML comments that were sent to every browser), and the Laravel broadcasting leftovers (`BroadcastServiceProvider`, `routes/channels.php`, `config/broadcasting.php`, the `BROADCAST_DRIVER` and `PUSHER_*` lines of `.env.example`).
+- `.env.example`: the Memcached, Redis, AWS and `VITE_APP_NAME` lines, which the platform does not use.
 
 ### Upgrading from 1.1.0
 ```
@@ -24,7 +35,7 @@ git pull
 composer install --no-dev --optimize-autoloader
 php artisan optimize:clear
 ```
-Check `php -v` first: it must be 8.3 or newer. No database migration is needed.
+Check `php -v` first: it must be 8.3 or newer. No database migration is needed. `optimize:clear` matters this time: it empties the cache, which may hold objects under the old class names.
 
 ---
 

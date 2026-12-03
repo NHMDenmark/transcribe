@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\Fields_mapping;
+use App\Models\FieldMapping;
 use App\Models\Project;
-use App\Models\Validate_fields;
+use App\Models\ValidatedField;
 
 /**
  * Lines a validated value up, part by part, against what Specify holds right
@@ -23,7 +23,7 @@ class ConflictComparison
      * @return array{root: ?array, rootUrl: ?string, rows: array}
      *   rows: label, validated, specify (null = empty/unmapped), decision (different|equal|empty)
      */
-    public function compare(Validate_fields $record, ?Project $project): array
+    public function compare(ValidatedField $record, ?Project $project): array
     {
         $root = $this->rootRecord($record, $project);
         $checker = $project ? SyncConflictChecker::forProject($project) : new SyncConflictChecker();
@@ -68,7 +68,7 @@ class ConflictComparison
     }
 
     /** The record the sync writes into: the project's sync root, matched on the specimen id (same rule as the sync). */
-    private function rootRecord(Validate_fields $record, ?Project $project): ?array
+    private function rootRecord(ValidatedField $record, ?Project $project): ?array
     {
         if (!$project) {
             return null;
@@ -84,7 +84,7 @@ class ConflictComparison
     }
 
     /** One entry per stored part of the validated value, labelled when the field defines labels. */
-    public function validatedParts(Validate_fields $record): array
+    public function validatedParts(ValidatedField $record): array
     {
         $field = $record->field;
         $value = (string) $record->value;
@@ -106,7 +106,7 @@ class ConflictComparison
     }
 
     /** Path below the root record for a mapping row, e.g. [collectingevent, locality, localityname]. */
-    private function segments(Fields_mapping $mapping): array
+    private function segments(FieldMapping $mapping): array
     {
         $segments = [];
         $current = $mapping;
@@ -117,7 +117,7 @@ class ConflictComparison
             if (!$current->parent) {
                 $segments[] = strtolower($parts[0]);
             }
-            $current = $current->parent ? Fields_mapping::find($current->parent) : null;
+            $current = $current->parent ? FieldMapping::find($current->parent) : null;
         } while ($current);
 
         $segments = array_reverse($segments);

@@ -8,7 +8,7 @@ use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
 use Exception;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 
 class SocialiteController extends Controller
 {
@@ -44,7 +44,7 @@ class SocialiteController extends Controller
             // Utilizador totalmente novo: Criamos o User primeiro
 
             // the level a new person starts at
-            $defaultCategory = \App\Models\User_categories::starting();
+            $defaultCategory = \App\Models\UserCategory::starting();
 
             $user = User::create([
         'name'     => $socialUser->getName() ?? $socialUser->getNickname(),

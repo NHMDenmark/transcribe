@@ -7,7 +7,7 @@ use App\Models\FooterBlock;
 use App\Models\Language;
 use App\Models\Navigation;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use App\Services\ContentTexts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -31,7 +31,7 @@ class InlineEditPencilTest extends TestCase
             $language->iso2 = $iso;
             $language->save();
         }
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;

@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
-use App\Models\Fields;
+use App\Models\CollaborativeField;
+use App\Models\Field;
 use App\Models\Project;
 use App\Models\User;
-use App\Models\User_categories;
-use App\Models\Validate_fields;
+use App\Models\UserCategory;
+use App\Models\ValidatedField;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,7 +15,7 @@ class ColumnPickerTest extends TestCase
 {
     use RefreshDatabase;
 
-    private Fields $field;
+    private Field $field;
     private Project $project;
     private User $admin;
 
@@ -23,7 +23,7 @@ class ColumnPickerTest extends TestCase
     {
         parent::setUp();
 
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;
@@ -38,7 +38,7 @@ class ColumnPickerTest extends TestCase
         $this->admin->email_verified_at = now();
         $this->admin->save();
 
-        $this->field = new Fields();
+        $this->field = new Field();
         $this->field->name = 'locality';
         $this->field->type = 'text';
         $this->field->position = 1;
@@ -53,7 +53,7 @@ class ColumnPickerTest extends TestCase
         $this->project->field_view_default = 'all';
         $this->project->save();
 
-        $c = new Collaborative_fields();
+        $c = new CollaborativeField();
         $c->value = 'Boserup';
         $c->position = 0;
         $c->specimen_id = '912345';
@@ -65,7 +65,7 @@ class ColumnPickerTest extends TestCase
         $c->remarks = 'a remark';
         $c->save();
 
-        $v = new Validate_fields();
+        $v = new ValidatedField();
         $v->value = 'Boserup';
         $v->position = 0;
         $v->specimen_id = '912345';
@@ -117,7 +117,7 @@ class ColumnPickerTest extends TestCase
 
     public function test_a_row_without_a_project_shows_a_dash(): void
     {
-        $row = Collaborative_fields::first();
+        $row = CollaborativeField::first();
         $row->project_id = null;
         $row->save();
 

@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
-use App\Models\Fields;
+use App\Models\CollaborativeField;
+use App\Models\Field;
 use App\Models\Project;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
@@ -15,7 +15,7 @@ class SubmissionsExportTest extends TestCase
 {
     use RefreshDatabase;
 
-    private Fields $field;
+    private Field $field;
     private Project $alpha;
     private Project $beta;
     private User $volunteer;
@@ -24,13 +24,13 @@ class SubmissionsExportTest extends TestCase
     {
         parent::setUp();
 
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;
         $cat->save();
 
-        $this->field = new Fields();
+        $this->field = new Field();
         $this->field->name = 'locality';
         $this->field->type = 'text';
         $this->field->position = 1;
@@ -65,9 +65,9 @@ class SubmissionsExportTest extends TestCase
         return $user;
     }
 
-    private function submission(string $value, Project $project, ?string $displayedAt = null): Collaborative_fields
+    private function submission(string $value, Project $project, ?string $displayedAt = null): CollaborativeField
     {
-        $c = new Collaborative_fields();
+        $c = new CollaborativeField();
         $c->value = $value;
         $c->position = 0;
         $c->specimen_id = '9' . random_int(10000, 99999);

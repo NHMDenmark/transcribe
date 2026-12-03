@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class User_categories extends Model
+class UserCategory extends Model
 {
     // Table Name
     protected $table = 'user_categories';

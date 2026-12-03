@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Project;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -15,7 +15,7 @@ class ProfileAndPublicNameTest extends TestCase
 
     private function user(string $name, string $role = 'user', bool $public = true): User
     {
-        $cat = User_categories::find(5) ?? new User_categories();
+        $cat = UserCategory::find(5) ?? new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;

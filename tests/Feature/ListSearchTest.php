@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\Fields;
+use App\Models\Field;
 use App\Models\Language;
 use App\Models\Project;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -23,7 +23,7 @@ class ListSearchTest extends TestCase
         $language = new Language();
         $language->iso2 = 'en';
         $language->save();
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;
@@ -46,9 +46,9 @@ class ListSearchTest extends TestCase
         return $user;
     }
 
-    private function field(string $name, int $position, ?int $parent = null): Fields
+    private function field(string $name, int $position, ?int $parent = null): Field
     {
-        $f = new Fields();
+        $f = new Field();
         $f->name = $name;
         $f->type = 'text';
         $f->position = $position;
@@ -162,7 +162,7 @@ class ListSearchTest extends TestCase
         $payload = "item[]={$c->id}&item[]={$a->id}&item[]={$b->id}";
         $this->actingAs($this->admin)->post('/fields_sort', ['id' => $payload])->assertOk()->assertJson(['message' => 'Fields were sorted']);
 
-        $this->assertSame(['C field', 'A field', 'B field'], Fields::orderBy('position')->pluck('name')->all());
+        $this->assertSame(['C field', 'A field', 'B field'], Field::orderBy('position')->pluck('name')->all());
         $this->assertSame(0, (int) $c->fresh()->position);
     }
 
@@ -174,7 +174,7 @@ class ListSearchTest extends TestCase
         $this->actingAs($this->admin)->post('/fields_sort', ['id' => "item[]={$b->id}&item[]=99999&item[]={$a->id}"])->assertOk();
         $this->actingAs($this->admin)->post('/fields_sort', ['id' => ''])->assertOk();
 
-        $this->assertSame(['B field', 'A field'], Fields::orderBy('position')->pluck('name')->all());
+        $this->assertSame(['B field', 'A field'], Field::orderBy('position')->pluck('name')->all());
     }
 
     public function test_only_those_who_manage_fields_can_change_their_order(): void
@@ -186,7 +186,7 @@ class ListSearchTest extends TestCase
             $this->actingAs($this->user('Someone', $role))->post('/fields_sort', ['id' => "item[]={$b->id}&item[]={$a->id}"])->assertForbidden();
         }
 
-        $this->assertSame(['A field', 'B field'], Fields::orderBy('position')->pluck('name')->all());
+        $this->assertSame(['A field', 'B field'], Field::orderBy('position')->pluck('name')->all());
     }
 
     public function test_the_fields_page_has_the_handle_and_the_script_that_saves_and_locks_the_order(): void

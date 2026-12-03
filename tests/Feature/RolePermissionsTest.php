@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Project;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
@@ -15,7 +15,7 @@ class RolePermissionsTest extends TestCase
 
     private function user(string $role, int $level = 5): User
     {
-        $cat = User_categories::find($level) ?? new User_categories();
+        $cat = UserCategory::find($level) ?? new UserCategory();
         $cat->id = $level;
         $cat->category = 'level ' . $level;
         $cat->points = $level === 0 ? 60 : $level * 10;

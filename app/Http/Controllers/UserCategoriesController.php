@@ -3,20 +3,20 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\User_categories;
-use App\Models\Dialogs;
+use App\Models\UserCategory;
+use App\Models\Dialog;
 use App\Models\Language;
 
-class User_categoriesController extends Controller
+class UserCategoriesController extends Controller
 {
 	public
 
 	function index()
 	{
 
-		$user_categories = User_categories::orderBy('points')->get();
+		$user_categories = UserCategory::orderBy('points')->get();
 
-		$user_categor_dialogs = Dialogs::where('identifier', 'LIKE', 'user_category_%')->get();
+		$user_categor_dialogs = Dialog::where('identifier', 'LIKE', 'user_category_%')->get();
 
 		return view('user_categories.show', compact('user_categories', 'user_categor_dialogs'));
 	}
@@ -27,9 +27,9 @@ class User_categoriesController extends Controller
 	{
 
 		if ($request->user_category_id != '') {
-			$user_category = User_categories::find($request->user_category_id);
+			$user_category = UserCategory::find($request->user_category_id);
 		} else {
-			$user_category = new User_categories;
+			$user_category = new UserCategory;
 		}
 
 		$user_category->category = $request->category;
@@ -45,9 +45,9 @@ class User_categoriesController extends Controller
 			foreach ($languages as $language) {
 				$dialog_identifier = 'user_categories_' . $dialog . '_' . $user_category->id;
 				$dialog_user_category_form_name = 'user_categories_' . $dialog . '_' . $language->iso2;
-				$dialog_user_category = Dialogs::where('identifier', '=', $dialog_identifier)->where('language', '=', $language->iso2)->first();
+				$dialog_user_category = Dialog::where('identifier', '=', $dialog_identifier)->where('language', '=', $language->iso2)->first();
 				if (!isset($dialog_user_category)) {
-					$dialog_user_category = new Dialogs;
+					$dialog_user_category = new Dialog;
 					$dialog_user_category->identifier = $dialog_identifier;
 					$dialog_user_category->language = $language->iso2;
 				}
@@ -61,7 +61,7 @@ class User_categoriesController extends Controller
 
 	public function destroy(Request $request)
 	{
-		$user_category = User_categories::find($request->user_category_id)->delete();
+		$user_category = UserCategory::find($request->user_category_id)->delete();
 
 		return response()->json(['message' => ' User_category was deleted']);
 	}

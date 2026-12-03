@@ -2,10 +2,10 @@
 
 //namespace App;
 use App\Models\User;
-use App\Models\User_categories;
-use App\Models\Collaborative_fields;
-use App\Models\Validate_fields;
-use App\Models\Specify_fields;
+use App\Models\UserCategory;
+use App\Models\CollaborativeField;
+use App\Models\ValidatedField;
+use App\Models\SpecifyField;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -44,7 +44,7 @@ function project_fields_for_user($project, $user_id, $include_banned = false): a
         $user_points = $u->visibilityPoints();
         $banned = array_filter(explode('|', $u->banned_fields ?? ''));
     } else {
-        $user_points = User_categories::min('points');
+        $user_points = UserCategory::min('points');
         $banned = [];
     }
 
@@ -72,11 +72,11 @@ function outstanding_fields_for($specimen_id, $project, $user_id): array
         return [];
     }
 
-    $done = Collaborative_fields::where('user_id', $user_id)->where('status', '>', 0)
+    $done = CollaborativeField::where('user_id', $user_id)->where('status', '>', 0)
         ->where('specimen_id', $specimen_id)->pluck('field_id')->toArray();
-    $done = array_merge($done, Validate_fields::where('status', 1)
+    $done = array_merge($done, ValidatedField::where('status', 1)
         ->where('specimen_id', $specimen_id)->pluck('field_id')->toArray());
-    $done = array_merge($done, Specify_fields::where('status', '>', 0)
+    $done = array_merge($done, SpecifyField::where('status', '>', 0)
         ->where('specimen_id', $specimen_id)
         ->where('value', '!=', '')->where('value', '!=', '_')
         ->pluck('field_id')->toArray());

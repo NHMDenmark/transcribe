@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
-use App\Models\Fields;
+use App\Models\CollaborativeField;
+use App\Models\Field;
 use App\Models\Project;
 use App\Models\Specimen;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -19,7 +19,7 @@ class OthersPanelAudienceTest extends TestCase
 
     private function user(string $role, string $name): User
     {
-        $cat = User_categories::find(5) ?? new User_categories();
+        $cat = UserCategory::find(5) ?? new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;
@@ -50,7 +50,7 @@ class OthersPanelAudienceTest extends TestCase
         }
         $this->project->save();
 
-        $field = new Fields();
+        $field = new Field();
         $field->name = 'locality';
         $field->type = 'text';
         $field->position = 1;
@@ -61,7 +61,7 @@ class OthersPanelAudienceTest extends TestCase
         Specimen::create(['specimen_id' => '999080', 'project_id' => $this->project->id, 'images' => 'a.jpg']);
 
         $author = $this->user('user', 'Author');
-        $row = new Collaborative_fields();
+        $row = new CollaborativeField();
         $row->value = 'Boserup';
         $row->position = 1;
         $row->specimen_id = '999080';

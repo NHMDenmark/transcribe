@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
-use App\Models\Fields;
+use App\Models\CollaborativeField;
+use App\Models\Field;
 use App\Models\Project;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -23,7 +23,7 @@ class SpecimenStoreDoubtPositionTest extends TestCase
 
     public function test_doubt_and_deducted_are_saved_against_the_correct_line_position(): void
     {
-        $category = new User_categories();
+        $category = new UserCategory();
         $category->category = 'tester';
         $category->points = 0;
         $category->save();
@@ -44,7 +44,7 @@ class SpecimenStoreDoubtPositionTest extends TestCase
         $project->field_view_default = 'all';
         $project->save();
 
-        $field = new Fields();
+        $field = new Field();
         $field->name = 'collector';
         $field->type = 'text';
         $field->multiple = 1;
@@ -69,13 +69,13 @@ class SpecimenStoreDoubtPositionTest extends TestCase
             ],
         ]);
 
-        $line1 = Collaborative_fields::where('specimen_id', '999010')
+        $line1 = CollaborativeField::where('specimen_id', '999010')
             ->where('field_id', $field->id)
             ->where('position', 1)
             ->where('status', '>', 0)
             ->first();
 
-        $line2 = Collaborative_fields::where('specimen_id', '999010')
+        $line2 = CollaborativeField::where('specimen_id', '999010')
             ->where('field_id', $field->id)
             ->where('position', 2)
             ->where('status', '>', 0)

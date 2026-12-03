@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Fields;
-use App\Models\Field_options;
-use App\Models\Collaborative_fields;
-use App\Models\Validate_fields;
-use App\Models\Dialogs;
+use App\Models\Field;
+use App\Models\FieldOption;
+use App\Models\CollaborativeField;
+use App\Models\ValidatedField;
+use App\Models\Dialog;
 use App\Models\Language;
-use App\Models\Fields_mapping;
+use App\Models\FieldMapping;
 
 use DB;
 
@@ -20,9 +20,9 @@ class FieldsController extends Controller
     function show()
     {
 
-        $fields = Fields::with('options')->orderBy('position')->get();
+        $fields = Field::with('options')->orderBy('position')->get();
 
-        $fields_dialogs = Dialogs::where('identifier', 'LIKE', 'fields_%')->get();
+        $fields_dialogs = Dialog::where('identifier', 'LIKE', 'fields_%')->get();
 
         $api_schema = API_get_schema();
 
@@ -36,7 +36,7 @@ class FieldsController extends Controller
 
         // the fields in the order they were dropped; an id that does not exist is skipped
         foreach (array_values((array) ($order_array['item'] ?? [])) as $position => $field_id) {
-            $field = Fields::find($field_id);
+            $field = Field::find($field_id);
             if (!$field) {
                 continue;
             }
@@ -53,9 +53,9 @@ class FieldsController extends Controller
     {
 
         if ($request->field_id != '') {
-            $field = Fields::find($request->field_id);
+            $field = Field::find($request->field_id);
         } else {
-            $field = new Fields;
+            $field = new Field;
         }
 
         $field->name = $request->name;
@@ -99,9 +99,9 @@ class FieldsController extends Controller
             foreach ($languages as $language) {
                 $dialog_identifier = 'fields_' . $dialog . '_' . $field->id;
                 $dialog_field_form_name = 'fields_' . $dialog . '_' . $language->iso2;
-                $dialog_field = Dialogs::where('identifier', '=', $dialog_identifier)->where('language', '=', $language->iso2)->first();
+                $dialog_field = Dialog::where('identifier', '=', $dialog_identifier)->where('language', '=', $language->iso2)->first();
                 if (!isset($dialog_field)) {
-                    $dialog_field = new Dialogs;
+                    $dialog_field = new Dialog;
                     $dialog_field->identifier = $dialog_identifier;
                     $dialog_field->language = $language->iso2;
                 }
@@ -117,7 +117,7 @@ class FieldsController extends Controller
 
     public function delete_field(Request $request)
     {
-        $field = Fields::find($request->field_id)->delete();
+        $field = Field::find($request->field_id)->delete();
 
         return response()->json(['message' => ' Field was deleted']);
     }
@@ -129,11 +129,11 @@ public function api_field_edit(Request $request)
 
     DB::transaction(function () use ($field_id, $levels, $request) {
 
-        Fields_mapping::where('field_id', $field_id)->delete();
+        FieldMapping::where('field_id', $field_id)->delete();
 
         $saveLevel = function ($levels, $parentId = null) use (&$saveLevel, $field_id) {
             foreach ($levels as $level) {
-                $new = Fields_mapping::create([
+                $new = FieldMapping::create([
                     'field_id'        => $field_id,
                     'part'            => $level['part'],
                     'api_table_field' => $level['param'],
@@ -173,7 +173,7 @@ public function api_field_edit(Request $request)
         $saveLevel($tree);
 
         // Save field-level settings
-        $field = Fields::find($field_id);
+        $field = Field::find($field_id);
         $field->required_defaults = !empty($request->input('required_defaults', []))
                                     ? $request->input('required_defaults')
                                     : null;
@@ -387,7 +387,7 @@ public function api_field_edit(Request $request)
      * another leaves no separator or autocomplete behind for the transcription form or the sync to read.
      * Other types (e.g. tree) are left as they are.
      */
-    private function clear_what_the_type_does_not_use(Fields $field): void
+    private function clear_what_the_type_does_not_use(Field $field): void
     {
         if (in_array($field->type, ['textarea', 'select', 'radio', 'checkboxes'], true)) {
             $field->explode_fields = null;
@@ -410,7 +410,7 @@ public function api_field_edit(Request $request)
      * sends only option_values (one per line) still works, keeping the labels of the options that stay.
      * Blank values and repeated values are dropped; only the known languages' labels are kept.
      */
-    private function parse_choices(Request $request, Fields $field): ?array
+    private function parse_choices(Request $request, Field $field): ?array
     {
         if (!$field->isChoice()) {
             return null;
@@ -442,8 +442,8 @@ public function api_field_edit(Request $request)
             return $rows;
         }
 
-        $existing = $field->exists ? Field_options::where('field_id', $field->id)->get()->keyBy('value') : collect();
-        foreach (Fields::linesToValues($request->option_values) as $value) {
+        $existing = $field->exists ? FieldOption::where('field_id', $field->id)->get()->keyBy('value') : collect();
+        foreach (Field::linesToValues($request->option_values) as $value) {
             $rows[] = ['value' => $value, 'labels' => $existing->get($value)?->labels ?? []];
         }
 
@@ -451,19 +451,19 @@ public function api_field_edit(Request $request)
     }
 
     /** Makes the options table match the list: new ones added, kept ones updated (by value), the rest removed. */
-    private function sync_options(Fields $field, ?array $choices): void
+    private function sync_options(Field $field, ?array $choices): void
     {
         if ($choices === null) {
-            Field_options::where('field_id', $field->id)->delete();   // this type has no list of options
+            FieldOption::where('field_id', $field->id)->delete();   // this type has no list of options
 
             return;
         }
 
-        $existing = Field_options::where('field_id', $field->id)->get()->keyBy('value');
+        $existing = FieldOption::where('field_id', $field->id)->get()->keyBy('value');
         $kept = [];
 
         foreach ($choices as $position => $choice) {
-            $option = $existing->get($choice['value']) ?? new Field_options();
+            $option = $existing->get($choice['value']) ?? new FieldOption();
             $option->field_id = $field->id;
             $option->value = $choice['value'];
             $option->position = $position;
@@ -472,14 +472,14 @@ public function api_field_edit(Request $request)
             $kept[] = $option->id;
         }
 
-        Field_options::where('field_id', $field->id)->whereNotIn('id', $kept)->delete();
+        FieldOption::where('field_id', $field->id)->whereNotIn('id', $kept)->delete();
     }
 
     /** For "fill with what was already submitted": the distinct values people have submitted or validated for the field. */
     public function submitted_values($id)
     {
-        $values = Collaborative_fields::where('field_id', $id)->where('status', '>', 0)->distinct()->limit(2000)->pluck('value')
-            ->merge(Validate_fields::where('field_id', $id)->where('status', '>', 0)->distinct()->limit(2000)->pluck('value'))
+        $values = CollaborativeField::where('field_id', $id)->where('status', '>', 0)->distinct()->limit(2000)->pluck('value')
+            ->merge(ValidatedField::where('field_id', $id)->where('status', '>', 0)->distinct()->limit(2000)->pluck('value'))
             ->map(fn($v) => trim((string) $v))
             ->filter(fn($v) => $v !== '' && $v !== 'n.a.')
             ->unique()

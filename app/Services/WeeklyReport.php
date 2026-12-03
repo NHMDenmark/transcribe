@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\Collaborative_fields;
+use App\Models\CollaborativeField;
 use App\Models\User;
-use App\Models\Week_report;
+use App\Models\WeekReport;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
@@ -31,7 +31,7 @@ class WeeklyReport
         $written = 0;
 
         foreach (User::whereNotNull('email')->orderBy('id')->get() as $user) {
-            if (Week_report::where('user_id', $user->id)->where('year_week', $label)->exists()) {
+            if (WeekReport::where('user_id', $user->id)->where('year_week', $label)->exists()) {
                 continue;
             }
 
@@ -39,7 +39,7 @@ class WeeklyReport
             $rejected = $this->count(3, $user->id, $start, $end);
             $submitted = $this->count(1, $user->id, $start, $end);
 
-            $row = new Week_report();
+            $row = new WeekReport();
             $row->user_id = $user->id;
             $row->year_week = $label;
             $row->submitted = $submitted;
@@ -56,12 +56,12 @@ class WeeklyReport
     /** Whether the report of the last week is already there. */
     public function isDone(?CarbonInterface $now = null): bool
     {
-        return Week_report::where('year_week', $this->lastWeek($now)[2])->exists();
+        return WeekReport::where('year_week', $this->lastWeek($now)[2])->exists();
     }
 
     private function count(int $status, int $userId, CarbonInterface $start, CarbonInterface $end): int
     {
-        return Collaborative_fields::where('status', '=', $status)->groupBy('specimen_id', 'field_id')->where('user_id', '=', "$userId")
+        return CollaborativeField::where('status', '=', $status)->groupBy('specimen_id', 'field_id')->where('user_id', '=', "$userId")
             ->where('created_at', '>=', $start)->where('created_at', '<', $end)->get()->count();
     }
 }

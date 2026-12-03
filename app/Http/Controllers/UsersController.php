@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\User;
-use App\Models\Collaborative_fields;
-use App\Models\Fields;
+use App\Models\CollaborativeField;
+use App\Models\Field;
 
 class UsersController extends Controller
 {
@@ -160,10 +160,10 @@ class UsersController extends Controller
 	{
 		$user_id = auth()->user()->id;
 
-		$collaborative_fields = $this->filter_submissions($request, Collaborative_fields::where('user_id', '=', $user_id));
-		$fields = Fields::orderBy('name', 'asc')->get();
+		$collaborative_fields = $this->filter_submissions($request, CollaborativeField::where('user_id', '=', $user_id));
+		$fields = Field::orderBy('name', 'asc')->get();
 		// only the projects this person has worked on
-		$projects = \App\Models\Project::whereIn('id', Collaborative_fields::where('user_id', '=', $user_id)->whereNotNull('project_id')->distinct()->pluck('project_id'))->orderBy('name')->get(['id', 'name']);
+		$projects = \App\Models\Project::whereIn('id', CollaborativeField::where('user_id', '=', $user_id)->whereNotNull('project_id')->distinct()->pluck('project_id'))->orderBy('name')->get(['id', 'name']);
 
 		return view('users.dashboard', [
 			'collaborative_fields' => $collaborative_fields,
@@ -184,12 +184,12 @@ class UsersController extends Controller
 
 	public function all_submissions(Request $request)
 	{
-		$query = $this->limit_to_visible_projects(Collaborative_fields::query());
+		$query = $this->limit_to_visible_projects(CollaborativeField::query());
 
 		$query = $this->filter_by_user($request, $query);
 
 		$collaborative_fields = $this->filter_submissions($request, $query);
-		$fields = Fields::orderBy('name', 'asc')->get();
+		$fields = Field::orderBy('name', 'asc')->get();
 		$projects = \App\Models\Project::orderBy('name')
 			->when(!\Illuminate\Support\Facades\Gate::allows('view-all-submissions'), fn($q) => $q->whereIn('id', auth()->user()->managedProjectIds()))
 			->get(['id', 'name']);
@@ -203,7 +203,7 @@ class UsersController extends Controller
 	}
 
 	/**
-	 * Applies the shared filter/sort parameters to a Collaborative_fields query
+	 * Applies the shared filter/sort parameters to a CollaborativeField query
 	 * and returns a paginator. Mirrors the /validated dashboard behaviour.
 	 */
 	private function apply_submission_filters(Request $request, $query)
@@ -286,7 +286,7 @@ class UsersController extends Controller
 			$start_date = $parts[0] .' 00:00:00';
 			$end_date = $parts[1].' 23:59:59';
 		}
-		$collaborative_fields = Collaborative_fields::where('user_id', '=', $user_id)->where('created_at', '>=', $start_date)->where('created_at', '<=', $end_date)->orderBy('id', 'DESC')->get();
+		$collaborative_fields = CollaborativeField::where('user_id', '=', $user_id)->where('created_at', '>=', $start_date)->where('created_at', '<=', $end_date)->orderBy('id', 'DESC')->get();
 
 		return view('users.stats')->with('collaborative_fields', $collaborative_fields)->with('start_date', $start_date)->with('end_date', $end_date);
 	}
@@ -302,7 +302,7 @@ class UsersController extends Controller
 			$start_date = $parts[0] .' 00:00:00';
 			$end_date = $parts[1].' 23:59:59';
 		}
-		$collaborative_fields = Collaborative_fields::where('created_at', '>=', $start_date)->where('created_at', '<=', $end_date)->orderBy('id', 'DESC')->get();
+		$collaborative_fields = CollaborativeField::where('created_at', '>=', $start_date)->where('created_at', '<=', $end_date)->orderBy('id', 'DESC')->get();
 
 		return view('users.stats')->with('collaborative_fields', $collaborative_fields)->with('start_date', $start_date)->with('end_date', $end_date);
 	}
@@ -341,8 +341,8 @@ class UsersController extends Controller
 	private function submissions_for_export(Request $request, bool $mine = false)
 	{
 		$query = $mine
-			? Collaborative_fields::where('user_id', '=', auth()->id())
-			: $this->filter_by_user($request, $this->limit_to_visible_projects(Collaborative_fields::query()));
+			? CollaborativeField::where('user_id', '=', auth()->id())
+			: $this->filter_by_user($request, $this->limit_to_visible_projects(CollaborativeField::query()));
 		$query = $this->apply_submission_filters($request, $query);
 
 		return $query->where('id', '>', (int) $request->query('start_id', 0))->orderBy('id');
@@ -377,7 +377,7 @@ class UsersController extends Controller
 				}
 			});
 			if (!$headerWritten) {
-				fputcsv($out, array_keys($this->submission_export_row(new Collaborative_fields(), [])));
+				fputcsv($out, array_keys($this->submission_export_row(new CollaborativeField(), [])));
 			}
 			fclose($out);
 		}, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);

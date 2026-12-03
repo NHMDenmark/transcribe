@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
+use App\Models\CollaborativeField;
 use App\Models\Language;
 use App\Models\Project;
 use App\Models\Setting;
 use App\Models\User;
-use App\Models\User_categories;
-use App\Models\Week_report;
+use App\Models\UserCategory;
+use App\Models\WeekReport;
 use App\Services\WeeklyReport;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
@@ -32,7 +32,7 @@ class ScheduledWorkTest extends TestCase
         $language->iso2 = 'en';
         $language->master = 1;
         $language->save();
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;
@@ -62,7 +62,7 @@ class ScheduledWorkTest extends TestCase
     private function submission(User $user, string $when, int $status): void
     {
         static $n = 0;
-        $row = new Collaborative_fields();
+        $row = new CollaborativeField();
         $row->user_id = $user->id;
         $row->specimen_id = 1000 + (++$n);
         $row->field_id = 1;
@@ -110,15 +110,15 @@ class ScheduledWorkTest extends TestCase
         $this->assertFalse($report->isDone($now));
 
         $this->assertSame(2, $report->generate($now));
-        $row = Week_report::where('user_id', $ada->id)->where('year_week', '2026_45')->firstOrFail();
+        $row = WeekReport::where('user_id', $ada->id)->where('year_week', '2026_45')->firstOrFail();
         $this->assertSame([1, 1, 0, 2], [(int) $row->submitted, (int) $row->validated, (int) $row->rejected, (int) $row->total]);
-        $this->assertSame(0, (int) Week_report::where('user_id', $bob->id)->first()->total);
+        $this->assertSame(0, (int) WeekReport::where('user_id', $bob->id)->first()->total);
 
         // again: nothing changes, nothing is duplicated
         $this->submission($ada, '2026-11-04 12:00:00', 3);
         $this->assertSame(0, $report->generate($now));
-        $this->assertSame(2, Week_report::where('year_week', '2026_45')->count());
-        $this->assertSame(2, (int) Week_report::where('user_id', $ada->id)->first()->total);
+        $this->assertSame(2, WeekReport::where('year_week', '2026_45')->count());
+        $this->assertSame(2, (int) WeekReport::where('user_id', $ada->id)->first()->total);
         $this->assertTrue($report->isDone($now));
     }
 
@@ -126,7 +126,7 @@ class ScheduledWorkTest extends TestCase
     {
         $ada = $this->person();
         foreach ([1, 2] as $try) {
-            $row = new Week_report();
+            $row = new WeekReport();
             $row->user_id = $ada->id;
             $row->year_week = '2026_45';
             if ($try === 2) {
@@ -141,7 +141,7 @@ class ScheduledWorkTest extends TestCase
         $this->person();
         $this->actingAs($this->person('admin'))->get('/')->assertOk();
 
-        $this->assertSame(0, Week_report::count());
+        $this->assertSame(0, WeekReport::count());
     }
 
     public function test_the_command_writes_the_week_and_then_says_it_is_done(): void

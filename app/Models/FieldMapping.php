@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Fields_mapping extends Model
+class FieldMapping extends Model
 {
     protected $table    = 'fields_mapping';
     public $primaryKey  = 'id';
@@ -25,6 +25,6 @@ class Fields_mapping extends Model
 
     public function field()
     {
-        return $this->belongsTo(Fields::class);
+        return $this->belongsTo(Field::class);
     }
 }

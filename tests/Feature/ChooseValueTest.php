@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
-use App\Models\Fields;
+use App\Models\CollaborativeField;
+use App\Models\Field;
 use App\Models\Project;
 use App\Models\Specimen;
 use App\Models\User;
-use App\Models\User_categories;
-use App\Models\Validate_fields;
+use App\Models\UserCategory;
+use App\Models\ValidatedField;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,7 +17,7 @@ class ChooseValueTest extends TestCase
     use RefreshDatabase;
 
     private Project $project;
-    private Fields $field;
+    private Field $field;
 
     protected function setUp(): void
     {
@@ -30,7 +30,7 @@ class ChooseValueTest extends TestCase
         $this->project->field_view_default = 'all';
         $this->project->save();
 
-        $this->field = new Fields();
+        $this->field = new Field();
         $this->field->name = 'locality';
         $this->field->type = 'text';
         $this->field->position = 1;
@@ -43,7 +43,7 @@ class ChooseValueTest extends TestCase
 
     private function user(int $category, string $name): User
     {
-        $cat = User_categories::find($category) ?? new User_categories();
+        $cat = UserCategory::find($category) ?? new UserCategory();
         $cat->id = $category;
         $cat->category = 'c' . $category;
         $cat->points = $category === 1 ? 60 : 20;
@@ -83,9 +83,9 @@ class ChooseValueTest extends TestCase
         ]);
     }
 
-    private function current(User $user): ?Collaborative_fields
+    private function current(User $user): ?CollaborativeField
     {
-        return Collaborative_fields::where('user_id', $user->id)->where('specimen_id', '999060')->where('status', '>', 0)->first();
+        return CollaborativeField::where('user_id', $user->id)->where('specimen_id', '999060')->where('status', '>', 0)->first();
     }
 
     public function test_switching_before_anything_is_validated_changes_only_your_own_submission(): void
@@ -100,7 +100,7 @@ class ChooseValueTest extends TestCase
         $this->assertSame('X', $this->current($bob)->value);
         $this->assertSame(1, (int) $this->current($bob)->status);
         $this->assertSame('X', $this->current($ann)->value);
-        $this->assertSame(1, Collaborative_fields::where('user_id', $bob->id)->where('status', 0)->count()); // the old 'Y'
+        $this->assertSame(1, CollaborativeField::where('user_id', $bob->id)->where('status', 0)->count()); // the old 'Y'
     }
 
     public function test_an_admin_can_switch_even_after_validating_and_the_validation_follows(): void
@@ -110,13 +110,13 @@ class ChooseValueTest extends TestCase
         $this->submit($ann, 'B');
         $this->submit($admin, 'A');   // 60 points: validates A, Ann's B is rejected
 
-        $this->assertSame('A', Validate_fields::where('specimen_id', '999060')->where('status', 1)->value('value'));
-        $this->assertSame(3, (int) Collaborative_fields::where('user_id', $ann->id)->value('status'));
+        $this->assertSame('A', ValidatedField::where('specimen_id', '999060')->where('status', 1)->value('value'));
+        $this->assertSame(3, (int) CollaborativeField::where('user_id', $ann->id)->value('status'));
 
         $this->choose($admin, 'B')->assertOk();
 
-        $this->assertSame('B', Validate_fields::where('specimen_id', '999060')->where('status', 1)->value('value'));
-        $this->assertSame(2, (int) Collaborative_fields::where('user_id', $ann->id)->value('status'));
+        $this->assertSame('B', ValidatedField::where('specimen_id', '999060')->where('status', 1)->value('value'));
+        $this->assertSame(2, (int) CollaborativeField::where('user_id', $ann->id)->value('status'));
         $this->assertSame('B', $this->current($admin)->value);
     }
 
@@ -133,13 +133,13 @@ class ChooseValueTest extends TestCase
 
         // what Dan's own resubmission of 'X' through the normal form leaves behind...
         $this->submit($dan, 'X');
-        $viaForm = Collaborative_fields::where('user_id', $dan->id)->orderBy('id')->get(['value', 'status', 'points'])->toArray();
+        $viaForm = CollaborativeField::where('user_id', $dan->id)->orderBy('id')->get(['value', 'status', 'points'])->toArray();
 
         // ...must be exactly what the button leaves behind
-        Collaborative_fields::where('user_id', $dan->id)->delete();
+        CollaborativeField::where('user_id', $dan->id)->delete();
         $this->submit($dan, 'Y');
         $this->choose($dan, 'X')->assertOk()->assertJson(['ok' => true]);
-        $viaButton = Collaborative_fields::where('user_id', $dan->id)->orderBy('id')->get(['value', 'status', 'points'])->toArray();
+        $viaButton = CollaborativeField::where('user_id', $dan->id)->orderBy('id')->get(['value', 'status', 'points'])->toArray();
 
         $this->assertSame($viaForm, $viaButton);
     }

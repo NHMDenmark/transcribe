@@ -2,15 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
-use App\Models\Field_options;
-use App\Models\Fields;
+use App\Models\CollaborativeField;
+use App\Models\FieldOption;
+use App\Models\Field;
 use App\Models\Language;
 use App\Models\Project;
 use App\Models\Specimen;
 use App\Models\User;
-use App\Models\User_categories;
-use App\Models\Validate_fields;
+use App\Models\UserCategory;
+use App\Models\ValidatedField;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -33,7 +33,7 @@ class FieldOptionsTest extends TestCase
             $language->iso2 = $iso;
             $language->save();
         }
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;
@@ -62,7 +62,7 @@ class FieldOptionsTest extends TestCase
         return $user;
     }
 
-    private function save(string $type, array $overrides = [], ?int $fieldId = null): Fields
+    private function save(string $type, array $overrides = [], ?int $fieldId = null): Field
     {
         $data = [
             'field_id' => $fieldId ?? '', 'name' => 'month', 'type' => $type,
@@ -72,7 +72,7 @@ class FieldOptionsTest extends TestCase
         ];
         $this->actingAs($this->admin)->post('/field_edit', array_merge($data, $overrides))->assertRedirect('/fields');
 
-        return Fields::latest('id')->firstOrFail()->refresh();
+        return Field::latest('id')->firstOrFail()->refresh();
     }
 
     private function choices(array $rows): string
@@ -141,7 +141,7 @@ class FieldOptionsTest extends TestCase
         $this->assertSame(['c', 'a', 'd'], $rows->pluck('value')->all());
         $this->assertSame($idOfA, $rows->firstWhere('value', 'a')->id);      // an option that stays is the same row
         $this->assertSame('Alfa', $rows->firstWhere('value', 'a')->label('da'));
-        $this->assertSame(3, Field_options::where('field_id', $f->id)->count());
+        $this->assertSame(3, FieldOption::where('field_id', $f->id)->count());
     }
 
     public function test_a_long_list_goes_through_as_one_field(): void
@@ -154,7 +154,7 @@ class FieldOptionsTest extends TestCase
         $f = $this->save('select', ['choices_json' => $this->choices($rows)]);
 
         $this->assertSame(700, $f->options()->count());
-        $this->assertSame('Land 700', Field_options::where('field_id', $f->id)->orderByDesc('position')->first()->label('da'));
+        $this->assertSame('Land 700', FieldOption::where('field_id', $f->id)->orderByDesc('position')->first()->label('da'));
     }
 
     public function test_a_form_that_only_sends_the_text_still_works_and_keeps_the_labels_of_what_stays(): void
@@ -186,12 +186,12 @@ class FieldOptionsTest extends TestCase
 
         $this->actingAs($this->admin)->post('/field_delete', ['field_id' => $f->id])->assertOk();
 
-        $this->assertSame(0, Field_options::where('field_id', $f->id)->count());
+        $this->assertSame(0, FieldOption::where('field_id', $f->id)->count());
     }
 
     public function test_a_field_without_option_rows_offers_the_lines_of_its_old_list(): void
     {
-        $f = new Fields();
+        $f = new Field();
         $f->name = 'old';
         $f->type = 'radio';
         $f->position = 1;
@@ -207,7 +207,7 @@ class FieldOptionsTest extends TestCase
     public function test_the_migration_turns_the_old_lists_into_options_without_labels(): void
     {
         $make = function (string $type, ?string $list) {
-            $f = new Fields();
+            $f = new Field();
             $f->name = $type . uniqid();
             $f->type = $type;
             $f->position = 1;
@@ -219,14 +219,14 @@ class FieldOptionsTest extends TestCase
         };
         $radio = $make('radio', "Stick\n  Fork \n\nStick\r\nClub");
         $text = $make('text', "a suggestion");
-        Field_options::query()->delete();
+        FieldOption::query()->delete();
 
         $migration = require base_path('database/migrations/2026_11_04_100000_create_field_options.php');
         $migration->seedFromOptionValues();
 
-        $this->assertSame(['Stick', 'Fork', 'Club'], Field_options::where('field_id', $radio->id)->orderBy('position')->pluck('value')->all());
-        $this->assertNull(Field_options::where('field_id', $radio->id)->first()->labels);
-        $this->assertSame(0, Field_options::where('field_id', $text->id)->count());   // only lists that choose
+        $this->assertSame(['Stick', 'Fork', 'Club'], FieldOption::where('field_id', $radio->id)->orderBy('position')->pluck('value')->all());
+        $this->assertNull(FieldOption::where('field_id', $radio->id)->first()->labels);
+        $this->assertSame(0, FieldOption::where('field_id', $text->id)->count());   // only lists that choose
     }
 
     // ---- fill with what was submitted ---------------------------------------------------------------
@@ -235,7 +235,7 @@ class FieldOptionsTest extends TestCase
     {
         $f = $this->save('text', []);
         foreach ([['Spikes', 1], ['Ridges', 1], ['Spikes', 2], ['', 1], ['n.a.', 1], ['Gone', 0]] as [$value, $status]) {
-            $c = new Collaborative_fields();
+            $c = new CollaborativeField();
             $c->value = $value;
             $c->position = 0;
             $c->specimen_id = '1';
@@ -245,7 +245,7 @@ class FieldOptionsTest extends TestCase
             $c->points = 20;
             $c->save();
         }
-        $v = new Validate_fields();
+        $v = new ValidatedField();
         $v->value = 'Grooves';
         $v->position = 0;
         $v->specimen_id = '1';
@@ -374,11 +374,11 @@ class FieldOptionsTest extends TestCase
         $volunteer = $this->user('user');
 
         foreach (['radio', 'checkboxes'] as $type) {
-            Fields::query()->delete();
-            Field_options::query()->delete();
+            Field::query()->delete();
+            FieldOption::query()->delete();
             [$project, $field] = $this->specimenWithField($type, $options);
 
-            $c = new Collaborative_fields();
+            $c = new CollaborativeField();
             $c->value = '2';
             $c->position = 1;
             $c->specimen_id = '999111';
@@ -419,18 +419,18 @@ class FieldOptionsTest extends TestCase
 
     public function test_the_migration_keeps_values_with_accents_whole(): void
     {
-        $f = new Fields();
+        $f = new Field();
         $f->name = 'places';
         $f->type = 'radio';
         $f->position = 1;
         $f->multiple = 0;
         $f->option_values = "Åbenrå\nÅlborg";
         $f->save();
-        Field_options::query()->delete();
+        FieldOption::query()->delete();
 
         (require base_path('database/migrations/2026_11_04_100000_create_field_options.php'))->seedFromOptionValues();
 
-        $this->assertSame(['Åbenrå', 'Ålborg'], Field_options::where('field_id', $f->id)->orderBy('position')->pluck('value')->all());
+        $this->assertSame(['Åbenrå', 'Ålborg'], FieldOption::where('field_id', $f->id)->orderBy('position')->pluck('value')->all());
     }
 
     public function test_a_text_field_has_no_options_to_edit_its_suggestions_stay_in_the_plain_box(): void

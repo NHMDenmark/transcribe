@@ -26,7 +26,7 @@ class Project extends Model
 
         public function fields()
         {
-                return $this->belongsToMany(Fields::class, 'projects_fields', 'project_id', 'field_id');
+                return $this->belongsToMany(Field::class, 'projects_fields', 'project_id', 'field_id');
         }
 
         /** How much of the project is done, 0 to 100: completed fields out of every field of every specimen (figures stored by ProjectStats). */

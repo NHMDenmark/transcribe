@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Fields extends Model
+class Field extends Model
 {
     protected $table    = 'fields';
     public $primaryKey  = 'id';
@@ -22,16 +22,6 @@ class Fields extends Model
     'concatenate_parts', 'choices_separator',
 ];
 
-    public function collaborative_fields()
-    {
-        return $this->hasMany(Collaborative_fields::class);
-    }
-
-    public function specimen()
-    {
-        return $this->belongsTo(Specimen::class);
-    }
-
     public function projects()
     {
         return $this->belongsToMany(Project::class, 'projects_fields', 'field_id', 'project_id');
@@ -39,12 +29,12 @@ class Fields extends Model
 
     public function user_category()
     {
-        return $this->belongsTo(User_categories::class, 'min_user_level', 'id');
+        return $this->belongsTo(UserCategory::class, 'min_user_level', 'id');
     }
 
     public function mapping()
     {
-        return $this->hasMany(Fields_mapping::class, 'field_id', 'id');
+        return $this->hasMany(FieldMapping::class, 'field_id', 'id');
     }
 
     // ---- the options of a select / radio / checkboxes field ---------------------------------------
@@ -54,12 +44,12 @@ class Fields extends Model
 
     protected static function booted(): void
     {
-        static::deleted(fn($field) => Field_options::where('field_id', $field->id)->delete());
+        static::deleted(fn($field) => FieldOption::where('field_id', $field->id)->delete());
     }
 
     public function options()
     {
-        return $this->hasMany(Field_options::class, 'field_id')->orderBy('position')->orderBy('id');
+        return $this->hasMany(FieldOption::class, 'field_id')->orderBy('position')->orderBy('id');
     }
 
     public function isChoice(): bool

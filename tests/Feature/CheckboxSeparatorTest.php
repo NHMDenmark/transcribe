@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
-use App\Models\Fields;
+use App\Models\CollaborativeField;
+use App\Models\Field;
 use App\Models\Language;
 use App\Models\Project;
 use App\Models\Specimen;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -29,7 +29,7 @@ class CheckboxSeparatorTest extends TestCase
         $language = new Language();
         $language->iso2 = 'en';
         $language->save();
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;
@@ -64,11 +64,11 @@ class CheckboxSeparatorTest extends TestCase
         return $this->actingAs($this->admin)->post('/field_edit', array_merge($data, $overrides));
     }
 
-    private function field(string $separator = ';', string $type = 'checkboxes'): Fields
+    private function field(string $separator = ';', string $type = 'checkboxes'): Field
     {
         $this->save($type, ['choices_separator' => $separator])->assertRedirect('/fields')->assertSessionHas('success');
 
-        return Fields::latest('id')->firstOrFail()->refresh();
+        return Field::latest('id')->firstOrFail()->refresh();
     }
 
     // ---- the value ---------------------------------------------------------------------------------
@@ -132,14 +132,14 @@ class CheckboxSeparatorTest extends TestCase
 
     public function test_a_separator_that_is_part_of_an_option_is_refused_and_nothing_is_saved(): void
     {
-        $before = Fields::count();
+        $before = Field::count();
 
         $this->save('checkboxes', [
             'choices_separator' => ';',
             'choices_json' => json_encode([['value' => 'a;b', 'labels' => []], ['value' => 'c', 'labels' => []]]),
         ])->assertRedirect('/fields')->assertSessionHas('error');
 
-        $this->assertSame($before, Fields::count());
+        $this->assertSame($before, Field::count());
 
         // the same when an existing field is edited: it stays as it was
         $f = $this->field(';');
@@ -153,7 +153,7 @@ class CheckboxSeparatorTest extends TestCase
 
     // ---- submitting -----------------------------------------------------------------------------------
 
-    private function setUpSpecimen(Fields $field): Project
+    private function setUpSpecimen(Field $field): Project
     {
         $project = new Project();
         $project->name = 'P';
@@ -167,16 +167,16 @@ class CheckboxSeparatorTest extends TestCase
         return $project;
     }
 
-    private function submit(User $user, Project $project, Fields $field, array $lines, array $extra = [])
+    private function submit(User $user, Project $project, Field $field, array $lines, array $extra = [])
     {
         return $this->actingAs($user)->post('/store_user_response', array_merge([
             'project_id' => $project->id, 'specimen_id' => '999222', 'field' => [$field->id => $lines],
         ], $extra));
     }
 
-    private function rows(Fields $field, User $user): array
+    private function rows(Field $field, User $user): array
     {
-        return Collaborative_fields::where('field_id', $field->id)->where('user_id', (string) $user->id)->where('status', '>', 0)
+        return CollaborativeField::where('field_id', $field->id)->where('user_id', (string) $user->id)->where('status', '>', 0)
             ->orderBy('position')->get()->map(fn($r) => [$r->position, $r->value])->all();
     }
 
@@ -226,7 +226,7 @@ class CheckboxSeparatorTest extends TestCase
 
         $this->submit($volunteer, $project, $f, [0 => ['1'], 1 => ['2', '3']], ['doubt' => [$f->id => [1 => 1]], 'deducted' => [$f->id => [0 => 1]]]);
 
-        $rows = Collaborative_fields::where('field_id', $f->id)->orderBy('position')->get();
+        $rows = CollaborativeField::where('field_id', $f->id)->orderBy('position')->get();
         $this->assertSame(['1', '2;3'], $rows->pluck('value')->all());
         $this->assertSame([0, 1], [(int) $rows[0]->doubt, (int) $rows[0]->deducted]);   // the first line: deducted
         $this->assertSame([1, 0], [(int) $rows[1]->doubt, (int) $rows[1]->deducted]);   // the second: in doubt
@@ -243,7 +243,7 @@ class CheckboxSeparatorTest extends TestCase
         return new \DOMXPath($doc);
     }
 
-    private function formFor(Fields $field, User $user, Project $project): \DOMXPath
+    private function formFor(Field $field, User $user, Project $project): \DOMXPath
     {
         return $this->doc($this->actingAs($user)->get('/projects/' . $project->id . '/999222')->assertOk()->getContent());
     }

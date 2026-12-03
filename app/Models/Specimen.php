@@ -24,7 +24,7 @@ class Specimen extends Model
         }
         public function min_user_category()
         {
-                return $this->belongsTo(User_categories::class, 'min_user_level', 'id');
+                return $this->belongsTo(UserCategory::class, 'min_user_level', 'id');
         }
 
 }

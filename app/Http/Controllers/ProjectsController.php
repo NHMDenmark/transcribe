@@ -7,11 +7,11 @@ ini_set('max_execution_time', 180); //3 minutes
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Project;
-use App\Models\Validate_fields;
+use App\Models\ValidatedField;
 use App\Models\Specimen;
-use App\Models\Fields;
+use App\Models\Field;
 use App\Models\Language;
-use App\Models\Dialogs;
+use App\Models\Dialog;
 
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Requests\SpecimenRequest;
@@ -175,9 +175,9 @@ class ProjectsController extends Controller
 			foreach ($languages as $language) {
 				$dialog_identifier = 'project_' . $dialog . '_' . $project->id;
 				$dialog_project_form_name = 'project_' . $dialog . '_' . $language->iso2;
-				$dialog_project = Dialogs::where('identifier', '=', $dialog_identifier)->where('language', '=', $language->iso2)->first();
+				$dialog_project = Dialog::where('identifier', '=', $dialog_identifier)->where('language', '=', $language->iso2)->first();
 				if (!isset($dialog_project)) {
-					$dialog_project = new Dialogs;
+					$dialog_project = new Dialog;
 					$dialog_project->identifier = $dialog_identifier;
 					$dialog_project->language = $language->iso2;
 				}
@@ -242,7 +242,7 @@ class ProjectsController extends Controller
 		if (!$project || !Gate::allows('manage-projects', $project)) {
 			return redirect('/projects')->with('error', 'Unauthorized Page');
 		}
-		$fields = Fields::orderBy('parent')->orderBy('position')->get();
+		$fields = Field::orderBy('parent')->orderBy('position')->get();
 		$to_remove = array();
 		foreach ($fields as $field) {
 			$subfields = $fields->where('parent', '=', $field->id);
@@ -275,12 +275,12 @@ class ProjectsController extends Controller
 					->pluck('specimen_id')
 					->toArray();
 
-				$affected = \App\Models\Validate_fields::whereIn('specimen_id', $specimenIds)
+				$affected = \App\Models\ValidatedField::whereIn('specimen_id', $specimenIds)
 					->where('field_id', $fieldId)
 					->where('status', '>', 0)
 					->update(['status' => 0]);
 
-				$fieldName = \App\Models\Fields::find($fieldId)?->name ?? "field #$fieldId";
+				$fieldName = \App\Models\Field::find($fieldId)?->name ?? "field #$fieldId";
 				$softDeletedSummary[] = "$fieldName ($affected records)";
 
 				\Illuminate\Support\Facades\Log::info(
@@ -450,7 +450,7 @@ class ProjectsController extends Controller
 
 			$fieldIds = $project->fields->pluck('id')->toArray();
 
-			$affected = \App\Models\Validate_fields::whereIn('specimen_id', $specimenIds)
+			$affected = \App\Models\ValidatedField::whereIn('specimen_id', $specimenIds)
 				->whereIn('field_id', $fieldIds)
 				->where('status', '>', 0)
 				->update(['status' => 0]);

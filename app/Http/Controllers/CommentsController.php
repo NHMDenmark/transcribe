@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Comments;
+use App\Models\Comment;
 
 
 class CommentsController extends Controller
@@ -25,11 +25,11 @@ class CommentsController extends Controller
     public function index()
     {
 
-        $groups = Comments::where( 'status', '=', 1 )->latest('created_at')->groupBy('specimen_id','field_id')->paginate(10);
+        $groups = Comment::where( 'status', '=', 1 )->latest('created_at')->groupBy('specimen_id','field_id')->paginate(10);
 
         foreach($groups as $group)
         {
-            $group['comments'] =  Comments::where( 'status', '=', 1 )->where('specimen_id', '=', $group->specimen_id)->where('field_id', '=', $group->field_id)->orderBy('created_at','asc')->get();
+            $group['comments'] =  Comment::where( 'status', '=', 1 )->where('specimen_id', '=', $group->specimen_id)->where('field_id', '=', $group->field_id)->orderBy('created_at','asc')->get();
         }
 
         return view('comments.index')->with('groups', $groups);

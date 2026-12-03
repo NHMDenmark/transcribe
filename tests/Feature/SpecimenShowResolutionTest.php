@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Project;
 use App\Models\Specimen;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -23,7 +23,7 @@ class SpecimenShowResolutionTest extends TestCase
 
     private function makeUser(): User
     {
-        $category = new User_categories();
+        $category = new UserCategory();
         $category->category = 'tester';
         $category->points = 0;
         $category->save();

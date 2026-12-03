@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Week_report extends Model
+class WeekReport extends Model
 {
     // Table Name
     protected $table = 'week_record';

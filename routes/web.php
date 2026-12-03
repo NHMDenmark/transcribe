@@ -51,7 +51,7 @@ Route::middleware('can:manage-users')->group(function () {
     Route::get('/users', [App\Http\Controllers\UsersController::class, 'index']);
     Route::post('/user_edit', [App\Http\Controllers\UsersController::class, 'save']);
     Route::post('/user_anonymize', [App\Http\Controllers\UsersController::class, 'anonymize']);
-    Route::resource('user_categories', App\Http\Controllers\User_categoriesController::class)->only(['index', 'store', 'destroy']);
+    Route::resource('user_categories', App\Http\Controllers\UserCategoriesController::class)->only(['index', 'store', 'destroy']);
 });
 Route::post('/set_field_view', [App\Http\Controllers\UsersController::class, 'setFieldView']);
 Route::post('/toggle_field_ban', [App\Http\Controllers\UsersController::class, 'toggleFieldBan']);

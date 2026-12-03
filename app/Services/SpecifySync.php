@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Validate_fields;
-use App\Models\Fields_mapping;
+use App\Models\ValidatedField;
+use App\Models\FieldMapping;
 use App\Models\Project;
 use App\Exceptions\SyncAborted;
 use Illuminate\Support\Collection;
@@ -642,7 +642,7 @@ class SpecifySync
         }
 
         // NEXT RECORD PREVIEW
-        $next = Validate_fields::whereIn('status', [1, 6])->whereHas('field.mapping')->where('id', '>', $record->id ?? 0)->orderBy('id')->first();
+        $next = ValidatedField::whereIn('status', [1, 6])->whereHas('field.mapping')->where('id', '>', $record->id ?? 0)->orderBy('id')->first();
 
         $nextRoot = $next ? $this->resolveSyncRoot($next) : null;
 
@@ -698,7 +698,7 @@ class SpecifySync
      * exactly as it always did. Status 6 (an admin approved overwriting) skips the
      * check too: re-checking would just flag the same conflict again.
      */
-    private function shouldCheckForConflicts(Validate_fields $record, ?Project $project): bool
+    private function shouldCheckForConflicts(ValidatedField $record, ?Project $project): bool
     {
         return $project !== null
             && $project->sync_overwrite === 'keep_existing'
@@ -706,7 +706,7 @@ class SpecifySync
     }
 
     /** Status 4 = conflict: Specify already holds a different value for at least one part. */
-    private function markConflict(Validate_fields $record, array $conflicts): void
+    private function markConflict(ValidatedField $record, array $conflicts): void
     {
         // Only the status and a one-line summary are kept; the admin screen reads what Specify
         // holds live, so nothing from Specify is stored here that could go stale.
@@ -732,7 +732,7 @@ class SpecifySync
      * means (a hard failure mid-sync vs. just skipping the "next record"
      * preview).
      */
-    private function resolveSyncRoot(Validate_fields $record): ?array
+    private function resolveSyncRoot(ValidatedField $record): ?array
     {
         $project = $record->project_id ? Project::find($record->project_id) : null;
 
@@ -766,7 +766,7 @@ class SpecifySync
      * they all agree (or the field has no mapping at all — a separate,
      * already-handled failure).
      */
-    private function checkMappingRootMatches(Validate_fields $record, string $rootTable): ?string
+    private function checkMappingRootMatches(ValidatedField $record, string $rootTable): ?string
     {
         $mismatchedRoots = [];
         foreach ($record->field->mapping->whereNull('parent') as $rootMappingNode) {
@@ -945,7 +945,7 @@ class SpecifySync
         foreach ($resolved as $mappingId => $uri) {
             if (in_array($mappingId, $childMappingIds)) continue;
 
-            $mapping = Fields_mapping::find($mappingId);
+            $mapping = FieldMapping::find($mappingId);
             if (!$mapping) continue;
 
             $path = $this->getMappingPath($mapping);
@@ -1082,7 +1082,7 @@ class SpecifySync
      * Walks up the mapping tree and returns the path as an array of lowercase field segments.
      * Example: Locality.localityname → ['collectingevent', 'locality', 'localityname']
      */
-    private function getMappingPath(Fields_mapping $mapping): array
+    private function getMappingPath(FieldMapping $mapping): array
     {
         $segments = [];
         $current  = $mapping;
@@ -1096,7 +1096,7 @@ class SpecifySync
                 $segments[] = strtolower($parts[0]);
             }
 
-            $current = $current->parent ? Fields_mapping::find($current->parent) : null;
+            $current = $current->parent ? FieldMapping::find($current->parent) : null;
         } while ($current);
 
         return array_reverse($segments);

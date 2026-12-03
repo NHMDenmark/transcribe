@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\SpecifySync;
 use App\Models\Project;
-use App\Models\Validate_fields;
+use App\Models\ValidatedField;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use ReflectionClass;
 use Tests\TestCase;
@@ -18,7 +18,7 @@ class SpecifySyncOverwritePolicyTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function gate(Validate_fields $record, ?Project $project): bool
+    private function gate(ValidatedField $record, ?Project $project): bool
     {
         $controller = new SpecifySync();
         $method = (new ReflectionClass($controller))->getMethod('shouldCheckForConflicts');
@@ -41,9 +41,9 @@ class SpecifySyncOverwritePolicyTest extends TestCase
         return $project->fresh();
     }
 
-    private function record(int $status): Validate_fields
+    private function record(int $status): ValidatedField
     {
-        $record = new Validate_fields();
+        $record = new ValidatedField();
         $record->status = $status;
 
         return $record;

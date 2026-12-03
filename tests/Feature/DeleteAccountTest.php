@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\Collaborative_fields;
-use App\Models\Comments;
+use App\Models\CollaborativeField;
+use App\Models\Comment;
 use App\Models\Project;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -27,7 +27,7 @@ class DeleteAccountTest extends TestCase
     {
         parent::setUp();
 
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;
@@ -59,9 +59,9 @@ class DeleteAccountTest extends TestCase
         return $user;
     }
 
-    private function submission(User $user, string $value = 'Boserup'): Collaborative_fields
+    private function submission(User $user, string $value = 'Boserup'): CollaborativeField
     {
-        $c = new Collaborative_fields();
+        $c = new CollaborativeField();
         $c->value = $value;
         $c->position = 0;
         $c->specimen_id = '999333';
@@ -122,7 +122,7 @@ class DeleteAccountTest extends TestCase
         $admin = $this->user('Boss', 'admin');
         $person = $this->user('Pat Smith');
         $this->submission($person, 'Boserup, Fyn');
-        $comment = new Comments();
+        $comment = new Comment();
         $comment->value = 'a remark';
         $comment->specimen_id = '999333';
         $comment->field_id = 1;
@@ -132,8 +132,8 @@ class DeleteAccountTest extends TestCase
 
         $this->actingAs($admin)->post('/user_anonymize', ['user_id' => $person->id]);
 
-        $this->assertSame(1, Collaborative_fields::where('user_id', (string) $person->id)->count());
-        $this->assertSame(1, Comments::where('user_id', $person->id)->count());
+        $this->assertSame(1, CollaborativeField::where('user_id', (string) $person->id)->count());
+        $this->assertSame(1, Comment::where('user_id', $person->id)->count());
         $this->assertTrue(User::whereKey($person->id)->exists());   // the row stays: the work belongs to it
 
         $person = $person->fresh();
@@ -300,7 +300,7 @@ class DeleteAccountTest extends TestCase
         $this->assertGuest();
         $this->assertNotNull($person->fresh()->anonymized_at);
         $this->assertSame('Deleted user', $person->fresh()->name);
-        $this->assertSame(1, Collaborative_fields::where('user_id', (string) $person->id)->count());   // the work stays
+        $this->assertSame(1, CollaborativeField::where('user_id', (string) $person->id)->count());   // the work stays
     }
 
     public function test_the_only_root_cannot_delete_their_own_account(): void

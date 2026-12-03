@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\Fields;
+use App\Models\Field;
 use App\Models\Language;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,7 +30,7 @@ class FieldFormByTypeTest extends TestCase
         $language = new Language();
         $language->iso2 = 'en';
         $language->save();
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;
@@ -47,7 +47,7 @@ class FieldFormByTypeTest extends TestCase
     }
 
     /** What the form sends: every property, as it would be filled in for a text field with everything on. */
-    private function save(string $type, array $overrides = [], ?int $fieldId = null): Fields
+    private function save(string $type, array $overrides = [], ?int $fieldId = null): Field
     {
         $data = [
             'field_id' => $fieldId ?? '',
@@ -68,7 +68,7 @@ class FieldFormByTypeTest extends TestCase
         ];
         $this->actingAs($this->admin)->post('/field_edit', array_merge($data, $overrides))->assertRedirect('/fields');
 
-        return Fields::latest('id')->firstOrFail()->refresh();
+        return Field::latest('id')->firstOrFail()->refresh();
     }
 
     // ---- saving -------------------------------------------------------------------------------

@@ -49,7 +49,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function user_categories()
     {
-        return $this->belongsTo(User_categories::class, 'category', 'id');
+        return $this->belongsTo(UserCategory::class, 'category', 'id');
     }
 
     public function hasRole(string ...$roles): bool
@@ -96,10 +96,10 @@ class User extends Authenticatable implements MustVerifyEmail
     public function visibilityPoints(): int
     {
         if ($this->hasRole(...config('roles.ignore_level', []))) {
-            return (int) User_categories::max('points');
+            return (int) UserCategory::max('points');
         }
 
-        return (int) ($this->user_categories->points ?? User_categories::min('points'));
+        return (int) ($this->user_categories->points ?? UserCategory::min('points'));
     }
     public function languages()
     {
@@ -107,7 +107,7 @@ class User extends Authenticatable implements MustVerifyEmail
     }
     public function collaborative_fields()
     {
-        return $this->hasMany(Collaborative_fields::class);
+        return $this->hasMany(CollaborativeField::class);
     }
 
 public function socialAccounts()

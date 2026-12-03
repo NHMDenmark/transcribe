@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\Collaborative_fields;
+use App\Models\CollaborativeField;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 
 /**
  * How many submissions of each person are valid, rejected or still waiting (stored on the user for the rankings),
@@ -31,7 +31,7 @@ class UserCounts
             $users = User::whereIn('id', $ids)->get();
         }
 
-        $levels = User_categories::where('id', '!=', 0)->orderBy('points')->get();
+        $levels = UserCategory::where('id', '!=', 0)->orderBy('points')->get();
 
         foreach ($users as $user) {
             $user->validated = $this->count(2, $user->id);
@@ -51,6 +51,6 @@ class UserCounts
 
     private function count(int $status, $userId): int
     {
-        return Collaborative_fields::where('status', '=', $status)->groupBy('specimen_id', 'field_id')->where('user_id', '=', "$userId")->get()->count();
+        return CollaborativeField::where('status', '=', $status)->groupBy('specimen_id', 'field_id')->where('user_id', '=', "$userId")->get()->count();
     }
 }

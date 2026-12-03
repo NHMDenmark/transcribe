@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Dialogs;
+use App\Models\Dialog;
 use App\Models\Language;
 
 /**
@@ -45,9 +45,9 @@ class ContentTexts
     public function set(string $identifier, array $byLanguage): void
     {
         foreach ($byLanguage as $language => $text) {
-            $row = Dialogs::where('identifier', $identifier)->where('language', $language)->first();
+            $row = Dialog::where('identifier', $identifier)->where('language', $language)->first();
             if (!$row) {
-                $row = new Dialogs();
+                $row = new Dialog();
                 $row->identifier = $identifier;
                 $row->language = $language;
             }
@@ -58,12 +58,12 @@ class ContentTexts
 
     public function forget(string ...$identifiers): void
     {
-        Dialogs::whereIn('identifier', $identifiers)->delete();
+        Dialog::whereIn('identifier', $identifiers)->delete();
     }
 
     /** iso2 => text for every language that has the identifier, for the editing forms. */
     public function all(string $identifier): array
     {
-        return Dialogs::where('identifier', $identifier)->pluck('text', 'language')->all();
+        return Dialog::where('identifier', $identifier)->pluck('text', 'language')->all();
     }
 }

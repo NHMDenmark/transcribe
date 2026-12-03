@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Language;
 use App\Models\User;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -24,7 +24,7 @@ class EditorFilesTest extends TestCase
         $language = new Language();
         $language->iso2 = 'en';
         $language->save();
-        $cat = new User_categories();
+        $cat = new UserCategory();
         $cat->id = 5;
         $cat->category = 'level 5';
         $cat->points = 20;

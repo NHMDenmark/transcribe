@@ -10,7 +10,7 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
-use App\Models\User_categories;
+use App\Models\UserCategory;
 use App\Models\Language;
 use App\Models\Setting;
 use App\Services\DialogTextRepository;
@@ -116,7 +116,7 @@ class AppServiceProvider extends ServiceProvider
     public function user_categories()
     {
         //
-        $user_categories = User_categories::get();
+        $user_categories = UserCategory::get();
         return $user_categories;
     }
 

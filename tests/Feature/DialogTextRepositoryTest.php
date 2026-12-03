@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Dialogs;
+use App\Models\Dialog;
 use App\Services\DialogTextRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +23,7 @@ class DialogTextRepositoryTest extends TestCase
 
     private function makeDialog(string $identifier, string $language, string $text): void
     {
-        $dialog = new Dialogs();
+        $dialog = new Dialog();
         $dialog->identifier = $identifier;
         $dialog->language = $language;
         $dialog->text = $text;
