@@ -6,24 +6,8 @@ use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\SpecimensController;
 
 /*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider and all of them will
-| be assigned to the "web" middleware group. Make something great!
-|
+| Web routes. The addresses the application builds follow APP_URL (AppServiceProvider::forcePublicScheme).
 */
-
-//Using HTTPS over a reverse proxy in Laravel https://cylab.be/blog/122/using-https-over-a-reverse-proxy-in-laravel
-//This will retrieve the application URL from the .env file and force all the incoming requests to use HTTP or HTTPS depending on the APP_URL written in your .env file. Speaking of the devil, you must now precise in APP_URL which port you're using if you use a port different than the default ones (80 for HTTP and 443 for HTTPS)
-$app_url = config("app.url");
-if (app()->environment('production') && !empty($app_url)) {
-    URL::forceRootUrl($app_url);
-    $schema = explode(':', $app_url)[0];
-    URL::forceScheme($schema);
-}
 
 // the registration routes exist always; RegisterController answers 404 unless an administrator switched self-registration on
 Auth::routes(['register' => true, 'verify' => true]);

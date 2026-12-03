@@ -154,6 +154,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function forcePublicScheme(): void
     {
+        // in production the addresses are built on APP_URL itself (host and port included), whatever host the
+        // request came in on; here and not in routes/web.php, which is not read once the routes are cached
+        if (app()->environment('production') && config('app.url')) {
+            URL::forceRootUrl(config('app.url'));
+        }
+
         if (str_starts_with(strtolower((string) config('app.url')), 'https://')) {
             URL::forceScheme('https');
         }

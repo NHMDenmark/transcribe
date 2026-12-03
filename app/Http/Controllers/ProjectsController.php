@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-ini_set('max_execution_time', 180); //3 minutes
-
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Project;
@@ -200,6 +198,7 @@ class ProjectsController extends Controller
 
 	public function import(SpecimenRequest $request)
 	{
+		set_time_limit(180);   // a large upload of specimens takes a while
 		$this->authorizeProject(Project::find($request->project_id));
 
 		if ($request->replace_update == 0) {
@@ -255,6 +254,7 @@ class ProjectsController extends Controller
 
 	public function update_fields(Request $request)
 	{
+		set_time_limit(180);   // deactivating fields can touch many validated values
 		$project     = Project::find($request->project_id);
 		$this->authorizeProject($project);
 		$newFieldIds = array_map('intval', $request->input('field', []));
@@ -392,6 +392,7 @@ class ProjectsController extends Controller
 	public
 	function update_specimens_submit(Request $request)
 	{
+		set_time_limit(180);   // a long list of specimens takes a while
 		// Check for correct user
 		$project_id = $request->project_id;
 		$project = Project::find($project_id);
