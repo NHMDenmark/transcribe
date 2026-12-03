@@ -343,7 +343,7 @@ class SpecimensController extends Controller
 
 					//set status to 0 for any previous submission by this user to the same field
 					CollaborativeField::where([
-						['user_id', 'LIKE', $user_id],
+						['user_id', '=', $user_id],
 						['specimen_id', '=', $specimen_id],
 						['field_id', '=', $field_id],
 						['position', '=', $position]
@@ -384,7 +384,7 @@ class SpecimensController extends Controller
 
 			//altera para 0 o status dos registos que foram apagados pelo utilizador
 			CollaborativeField::where([
-				['user_id', 'LIKE', $user_id],
+				['user_id', '=', $user_id],
 				['specimen_id', '=', $specimen_id],
 				['field_id', '=', $field_id]
 			])->whereNotIn('position', $fields_position_submited)->update(['status' => 0]);
@@ -446,7 +446,7 @@ class SpecimensController extends Controller
 			$points = UserCategory::min('points');
 		}
 
-		$own = CollaborativeField::where('user_id', 'LIKE', $user_id)
+		$own = CollaborativeField::where('user_id', '=', $user_id)
 			->where('specimen_id', $data['specimen_id'])
 			->where('field_id', $data['field_id'])
 			->where('position', $data['position'])
@@ -460,7 +460,7 @@ class SpecimensController extends Controller
 			return response()->json(['ok' => true]);
 		}
 
-		CollaborativeField::where('user_id', 'LIKE', $user_id)
+		CollaborativeField::where('user_id', '=', $user_id)
 			->where('specimen_id', $data['specimen_id'])
 			->where('field_id', $data['field_id'])
 			->where('position', $data['position'])
