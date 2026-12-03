@@ -2,11 +2,11 @@
 
 namespace Tests\Unit;
 
-use App\Http\Controllers\ApiController;
+use App\Services\SpecifySync;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Regression coverage for ApiController::recursiveMerge()'s handling of
+ * Regression coverage for SpecifySync::recursiveMerge()'s handling of
  * dependent to-many relations (collectors, preparations, ...): merging a
  * line for an ordernumber that already exists in Specify's data must
  * overwrite that entry in place, not create a duplicate sibling.
@@ -17,11 +17,11 @@ use PHPUnit\Framework\TestCase;
  * $position (1-indexed, =2) directly as the array index, landing one slot
  * past it and creating a brand new collector instead of replacing the old one.
  */
-class ApiControllerRecursiveMergeTest extends TestCase
+class SpecifySyncRecursiveMergeTest extends TestCase
 {
     public function test_merging_an_existing_ordernumber_overwrites_that_entry_in_place(): void
     {
-        $controller = new ApiController();
+        $controller = new SpecifySync();
 
         $exist = [
             'collectingevent' => [
@@ -57,7 +57,7 @@ class ApiControllerRecursiveMergeTest extends TestCase
 
     public function test_merging_a_new_ordernumber_appends_without_disturbing_existing_entries(): void
     {
-        $controller = new ApiController();
+        $controller = new SpecifySync();
 
         $exist = [
             'collectingevent' => [

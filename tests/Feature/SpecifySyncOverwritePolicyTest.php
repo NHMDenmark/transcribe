@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\ApiController;
+use App\Services\SpecifySync;
 use App\Models\Project;
 use App\Models\Validate_fields;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,13 +14,13 @@ use Tests\TestCase;
  * 'overwrite' (and any project created before the setting existed) has to
  * sync exactly as it always did.
  */
-class ApiControllerOverwritePolicyTest extends TestCase
+class SpecifySyncOverwritePolicyTest extends TestCase
 {
     use RefreshDatabase;
 
     private function gate(Validate_fields $record, ?Project $project): bool
     {
-        $controller = new ApiController();
+        $controller = new SpecifySync();
         $method = (new ReflectionClass($controller))->getMethod('shouldCheckForConflicts');
         $method->setAccessible(true);
 

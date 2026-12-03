@@ -451,7 +451,7 @@ class AutomaticSyncTest extends TestCase
             . "#HttpOnly_specify.example.org\tFALSE\t/\tTRUE\t0\tsessionid\tabc\n"
             . "10.0.0.9\tFALSE\t/\tFALSE\t0\tcsrftoken\tOTHERTOKEN\n";
 
-        $controller = new \App\Http\Controllers\ApiController();
+        $controller = new \App\Services\SpecifySync();
         $extract = new \ReflectionMethod($controller, 'extractCookies');
         $extract->setAccessible(true);
         $pick = new \ReflectionMethod($controller, 'csrfToken');
@@ -504,14 +504,11 @@ class AutomaticSyncTest extends TestCase
 
         // the manual sync keeps the same browser session, so its login, between one try and the next
         foreach ([1, 2] as $try) {
-            ob_start();
             try {
-                (new \App\Http\Controllers\ApiController())->syncRecords(collect([$record->fresh()]), null, false, false);
+                (new \App\Services\SpecifySync())->syncRecords(collect([$record->fresh()]), null, false, false);
                 $this->fail("try $try went through");
             } catch (\App\Exceptions\SyncAborted $e) {
                 $this->assertStringContainsString('could not authenticate', $e->getMessage(), "try $try");
-            } finally {
-                ob_end_clean();
             }
         }
 
@@ -532,9 +529,7 @@ class AutomaticSyncTest extends TestCase
         $this->project->specify_collection = null;
         $this->project->save();
         $record = $this->waiting(12);
-        ob_start();
-        (new \App\Http\Controllers\ApiController())->syncRecords(collect([$record]), null, false, false);
-        ob_end_clean();
+        (new \App\Services\SpecifySync())->syncRecords(collect([$record]), null, false, false);
 
         $this->assertSame(9, $this->state()['logged']);
     }
@@ -674,18 +669,9 @@ class AutomaticSyncTest extends TestCase
 
     // ---- the manual page and the history ----------------------------------------------------------------
 
-    /** The manual page prints as it goes (echo), so what it shows is read from the output, not from the response body. */
     private function manualPage(User $user, string $url): string
     {
-        $level = ob_get_level();
-        ob_start();
-        $this->actingAs($user)->get($url)->assertOk();
-        $page = '';
-        while (ob_get_level() > $level) {
-            $page = ob_get_clean() . $page;
-        }
-
-        return $page;
+        return $this->actingAs($user)->get($url)->assertOk()->getContent();
     }
 
     public function test_a_manual_sync_is_kept_in_the_history_with_who_did_it(): void

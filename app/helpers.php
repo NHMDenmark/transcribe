@@ -437,8 +437,6 @@ function API_login($collection = null)
     }
     $postinfo = json_encode($postinfo);
 
-    //echo $csrftoken; //debug info
-    //curl_setopt($ch, CURLOPT_URL, $loginURL . '?username=' . $username . '&password=' . $password . '&collection=4');
     curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
     curl_setopt($ch, CURLOPT_URL, $loginURL);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -451,9 +449,9 @@ function API_login($collection = null)
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 
     $html = curl_exec($ch);
-    //print($html);
-    if (curl_errno($ch))
-        print curl_error($ch);
+    if (curl_errno($ch)) {
+        Log::warning('Could not reach the collection database to log in', ['error' => curl_error($ch)]);
+    }
     $loginCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
 

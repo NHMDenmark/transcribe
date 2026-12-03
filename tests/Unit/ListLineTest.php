@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Http\Controllers\ApiController;
+use App\Services\SpecifySync;
 use App\Services\ListLine;
 use PHPUnit\Framework\TestCase;
 
@@ -28,8 +28,8 @@ class ListLineTest extends TestCase
     public function test_the_merge_updates_the_existing_entry_and_adds_the_next_without_an_ordernumber(): void
     {
         $exist = ['determinations' => [['id' => 10, 'remarks' => null]]];
-        (new ApiController())->recursiveMerge($exist, ['determinations' => [['remarks' => 'one']]], 1);
-        (new ApiController())->recursiveMerge($exist, ['determinations' => [['remarks' => 'two']]], 2);
+        (new SpecifySync())->recursiveMerge($exist, ['determinations' => [['remarks' => 'one']]], 1);
+        (new SpecifySync())->recursiveMerge($exist, ['determinations' => [['remarks' => 'two']]], 2);
 
         $this->assertSame([['id' => 10, 'remarks' => 'one'], ['remarks' => 'two']], $exist['determinations']);
     }

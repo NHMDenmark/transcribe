@@ -47,7 +47,7 @@ Conventions that the tests rely on:
 | `config/transcription.php` | transcription defaults |
 | `app/helpers.php` | the text helpers (`get_dialogs`, the edit pencil), the field-view resolution, the Specify schema reader |
 | `app/Services/` | texts of languages, the website menu and footer, anonymising accounts, comparing values |
-| `app/Http/Controllers/ApiController.php` | the sync with Specify (`syncRecords()` is what the manual page and the automatic sync both call) |
+| `app/Services/SpecifySync.php` | the sync with Specify (`syncRecords()` is what the manual page, the conflicts page and the automatic sync all call, through `SyncRunner`) |
 | `app/Services/SyncRunner.php`, `AutoSyncSchedule.php`, `RootLookup.php` | the automatic sync and its history, when a project is due, and how the record to write into is found |
 | `app/Console/Kernel.php` | everything that runs from the scheduler (the cron line): the heartbeat, the weekly ranking, the nightly figures, the sync |
 | `app/Http/Controllers/ValidationController.php` | consensus validation, validated values, export |

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\ApiController;
+use App\Services\SpecifySync;
 use App\Models\Fields;
 use App\Models\Fields_mapping;
 use App\Models\Project;
@@ -12,7 +12,6 @@ use App\Models\User_categories;
 use App\Models\Validate_fields;
 use App\Services\SpecifyClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Request;
 use Tests\TestCase;
 
 class ConflictResolutionTest extends TestCase
@@ -117,17 +116,18 @@ class ConflictResolutionTest extends TestCase
     /** Stands in for the real sync, which talks to Specify. */
     private function fakeSync(int $resultingStatus, ?string $error = null): void
     {
-        $this->app->instance(ApiController::class, new class($resultingStatus, $error) extends ApiController {
+        $this->app->instance(SpecifySync::class, new class($resultingStatus, $error) extends SpecifySync {
             public function __construct(private int $status, private ?string $err)
             {
             }
 
-            public function ingest_validated_nested(Request $request, $id = null)
+            public function syncRecords(\Illuminate\Support\Collection $records, $targetId = null, bool $dryRun = false, bool $manual = true): void
             {
-                $r = Validate_fields::find($id);
-                $r->status = $this->status;
-                $r->error = $this->err;
-                $r->save();
+                foreach ($records as $r) {
+                    $r->status = $this->status;
+                    $r->error = $this->err;
+                    $r->save();
+                }
             }
         });
     }

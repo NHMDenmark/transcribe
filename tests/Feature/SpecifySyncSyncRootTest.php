@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\ApiController;
+use App\Services\SpecifySync;
 use App\Models\Fields;
 use App\Models\Fields_mapping;
 use App\Models\Project;
@@ -12,7 +12,7 @@ use ReflectionClass;
 use Tests\TestCase;
 
 /**
- * Regression coverage for ApiController::resolveSyncRoot() — the piece that
+ * Regression coverage for SpecifySync::resolveSyncRoot() — the piece that
  * replaced 4 places hardcoding "sync always means collectionobject/
  * catalognumber" with a per-project setting (sync_root_table/sync_root_field),
  * so a project can instead be rooted at, say, preparation/text1.
@@ -22,13 +22,13 @@ use Tests\TestCase;
  * live browser verification this feature got, not for an automated,
  * network-free test run.
  */
-class ApiControllerSyncRootTest extends TestCase
+class SpecifySyncSyncRootTest extends TestCase
 {
     use RefreshDatabase;
 
     private function callResolveSyncRoot(Validate_fields $record): ?array
     {
-        $controller = new ApiController();
+        $controller = new SpecifySync();
         $method = (new ReflectionClass($controller))->getMethod('resolveSyncRoot');
         $method->setAccessible(true);
 
@@ -100,7 +100,7 @@ class ApiControllerSyncRootTest extends TestCase
 
     private function callCheckMappingRootMatches(Validate_fields $record, string $rootTable): ?string
     {
-        $controller = new ApiController();
+        $controller = new SpecifySync();
         $method = (new ReflectionClass($controller))->getMethod('checkMappingRootMatches');
         $method->setAccessible(true);
 

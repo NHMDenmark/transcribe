@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\Specimen;
 use App\Models\Validate_fields;
 use App\Services\ConflictComparison;
+use App\Services\SyncRunner;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -67,14 +68,9 @@ class ConflictsController extends Controller
         $record->error = null;
         $record->save();
 
-        // Run the existing sync for exactly this record right now (its log is discarded);
+        // Run the sync for exactly this record right now (its report stays in the history);
         // status 6 makes it skip the conflict check.
-        ob_start();
-        try {
-            app(ApiController::class)->ingest_validated_nested(request(), $record->id);
-        } finally {
-            ob_end_clean();
-        }
+        app(SyncRunner::class)->manual($record->id, false, auth()->id());
 
         $record = $record->fresh();
         if ((int) $record->status === 2) {

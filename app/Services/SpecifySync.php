@@ -1,74 +1,41 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Services;
 
-use Illuminate\Http\Request;
 use App\Models\Validate_fields;
 use App\Models\Fields_mapping;
 use App\Models\Project;
 use App\Exceptions\SyncAborted;
-use App\Services\SyncConflictChecker;
-use App\Services\SyncRunner;
 use Illuminate\Support\Collection;
 
-class ApiController extends Controller
+/**
+ * Sends validated values to Specify. Used by the manual page (one record at a time, ManualSyncController), the
+ * conflicts page (one record) and the automatic sync (SyncRunner).
+ *
+ * What it does is written as HTML into a report, which the caller takes with takeLog(): a person reads it on the
+ * manual page, and the history of the runs keeps it.
+ */
+class SpecifySync
 {
-    public function __construct()
+    private string $log = '';
+
+    /** The report written since the last call, which is then emptied. */
+    public function takeLog(): string
     {
-        $this->middleware('auth');
+        $log = $this->log;
+        $this->log = '';
+
+        return $log;
     }
 
-    public function ingest_validated_nested(Request $request, $id = null)
+    private function say(...$parts): void
     {
-        echo "<h2>Starting Ingestion Process</h2>";
-
-        // A specific record id may be targeted from the /validated dashboard
-        // (query string ?id= or route param). When set, that exact record is
-        // processed regardless of its current status or of the internal id
-        // order — the admin decides what gets synced. When absent, the default
-        // behaviour applies: the oldest status=1 record that has a mapping.
-        $targetId = $id ?? $request->query('id');
-
-        // Resolve the target record set up front so an invalid targeted id fails
-        // fast, before we bother authenticating against Specify.
-        if ($targetId) {
-            $records = Validate_fields::where('id', $targetId)->whereHas('field.mapping')->get();
-
-            if ($records->isEmpty()) {
-                echo "<hr><b style='color:red'>Record #" . htmlspecialchars($targetId)
-                    . " was not found, or its field has no API mapping — nothing to sync.</b>";
-                echo "<br><a href='" . url('/validated') . "'>&#8592; Back to validated list</a>";
-                return;
-            }
-        } else {
-            // status 6 = an admin approved overwriting Specify's different value; queued like a pending one
-            $records = Validate_fields::whereIn('status', [1, 6])->whereHas('field.mapping')->limit(1)->orderBy('id')->get();
-        }
-
-        $dryRun = (bool) $request->query('dryrun');
-        $failure = null;
-
-        ob_start();
-        try {
-            $this->syncRecords($records, $targetId, $dryRun, true);
-        } catch (SyncAborted $e) {
-            $failure = $e->getMessage();
-        }
-        $page = ob_get_clean();
-        echo $page;
-
-        // a dry run changes nothing, so it has no place in the history
-        if (! $dryRun) {
-            app(SyncRunner::class)->recordManual($records, $page, auth()->id(), $failure);
-        }
-        if ($failure) {
-            echo $failure;   // nothing more to show: the run could not start
-        }
+        $this->log .= implode('', $parts);
     }
 
     /**
-     * Sends validated records to Specify, writing what it does as HTML (a person reads it on the manual page; the
-     * scheduled sync captures it into the log of the run). The records are those of one project: the session is logged
+     * Sends validated records to Specify, writing what it does into the report (a person reads it on the manual page; the
+     * scheduled sync keeps it as the log of the run). The records are those of one project: the session is logged
      * in to that project's collection. A record that fails is marked as an error and the others go on.
      *
      * $manual adds the preview of the next record and the links that only make sense in a browser.
@@ -93,7 +60,7 @@ class ApiController extends Controller
         $API_auth_user = API_is_loggedin();
         // nothing noted means the collection of an open session is not known: log in
         if ($API_auth_user === false || (string) session('specify_collection') !== $wanted) {
-            echo "Login required. Authenticating...<br>";
+            $this->say("Login required. Authenticating...<br>");
             $API_auth_user = API_login($wanted !== '' ? $wanted : null);
         }
 
@@ -132,17 +99,17 @@ class ApiController extends Controller
             // as a plain object instead of a list, and Specify rejects them with an
             // AssertionError that gives no hint this is the cause. Surface it loudly
             // instead of failing quietly record after record.
-            echo "<p style='background:#f8d7da;border:1px solid #f5c2c7;padding:8px;'>"
+            $this->say("<p style='background:#f8d7da;border:1px solid #f5c2c7;padding:8px;'>"
                 . "<b>WARNING:</b> could not load or parse <code>/context/datamodel.json</code> — "
                 . "dependent to-many relations (e.g. collectors) will NOT be normalized into lists "
-                . "for this run, and PUTs involving them will likely fail.</p>";
+                . "for this run, and PUTs involving them will likely fail.</p>");
         }
 
         // --- PROCESSING ---
         if ($targetId) {
-            echo "<p style='background:#fff3cd;border:1px solid #ffe69c;padding:8px;'>"
+            $this->say("<p style='background:#fff3cd;border:1px solid #ffe69c;padding:8px;'>"
                 . "<b>Manual sync</b> — forcing record #" . htmlspecialchars($targetId)
-                . " (current status is ignored).</p>";
+                . " (current status is ignored).</p>");
         }
 
         $record = null;
@@ -153,7 +120,7 @@ class ApiController extends Controller
             if (!$root) {
                 $errorMessage = 'Record #' . $record->id . ' has no resolvable project (project_id='
                     . ($record->project_id ?? 'null') . ') — cannot determine which Specify table/field to sync against.';
-                echo "<hr><b style='color:red'>ERROR: " . htmlspecialchars($errorMessage) . "</b><br>";
+                $this->say("<hr><b style='color:red'>ERROR: " . htmlspecialchars($errorMessage) . "</b><br>");
                 $record->status = 3;
                 $record->error  = $errorMessage;
                 $record->save();
@@ -161,11 +128,11 @@ class ApiController extends Controller
             }
             [$rootTable, $rootField, $rootValue] = $root;
 
-            echo "<hr>";
-            echo "<h3>Record ID: {$record->id} | " . htmlspecialchars($rootTable) . '.' . htmlspecialchars($rootField)
-                . ": <code>" . htmlspecialchars($rootValue) . "</code></h3>";
-            echo "Field: <b>{$record->field->name}</b> (field_id={$record->field_id})<br>";
-            echo "Raw value: <code style='background:#eee;padding:2px 6px;'>" . htmlspecialchars($record->value) . "</code><br>";
+            $this->say("<hr>");
+            $this->say("<h3>Record ID: {$record->id} | " . htmlspecialchars($rootTable) . '.' . htmlspecialchars($rootField)
+                . ": <code>" . htmlspecialchars($rootValue) . "</code></h3>");
+            $this->say("Field: <b>{$record->field->name}</b> (field_id={$record->field_id})<br>");
+            $this->say("Raw value: <code style='background:#eee;padding:2px 6px;'>" . htmlspecialchars($record->value) . "</code><br>");
 
             // A field's mapping must be rooted at the same table as the project
             // syncing it — that's the convention the whole configurable-root design
@@ -179,7 +146,7 @@ class ApiController extends Controller
             // was never going to write anywhere real.
             $rootMismatchError = $this->checkMappingRootMatches($record, $rootTable);
             if ($rootMismatchError) {
-                echo "<b style='color:red'>ERROR: " . htmlspecialchars($rootMismatchError) . "</b><br>";
+                $this->say("<b style='color:red'>ERROR: " . htmlspecialchars($rootMismatchError) . "</b><br>");
                 $record->status = 3;
                 $record->error  = $rootMismatchError;
                 $record->save();
@@ -205,17 +172,17 @@ class ApiController extends Controller
 
             if (!$exist) {
                 $errorMessage = $ambiguous ?? ucfirst($rootTable) . " with $rootField=$rootValue not found in Specify.";
-                echo "<b style='color:red'>ERROR: $errorMessage</b><br>";
+                $this->say("<b style='color:red'>ERROR: $errorMessage</b><br>");
                 $record->status = 3;
                 $record->error  = $errorMessage;
                 $record->save();
                 continue;
             }
 
-            echo "<b style='color:green'>OK: " . ucfirst($rootTable) . " found — {$exist['resource_uri']}</b><br>";
+            $this->say("<b style='color:green'>OK: " . ucfirst($rootTable) . " found — {$exist['resource_uri']}</b><br>");
             $objectId      = $exist['id'];
             $specifyWebUrl = rtrim($specify7URL, '/') . '/specify/view/' . $rootTable . '/' . $objectId . '/';
-            echo "<a href='$specifyWebUrl' target='_blank'>Open in Specify</a><br>";
+            $this->say("<a href='$specifyWebUrl' target='_blank'>Open in Specify</a><br>");
 
             // Only CollectionObject carries a direct 'collection' FK — every other
             // table (Preparation, ...) is scoped to a collection via the numeric
@@ -234,9 +201,9 @@ class ApiController extends Controller
                 $collectionUri = '/api/specify/collection/' . $exist['collectionmemberid'] . '/';
             } else {
                 $collectionUri = null;
-                echo "<span style='color:#e67e00'>Note: " . ucfirst($rootTable)
+                $this->say("<span style='color:#e67e00'>Note: " . ucfirst($rootTable)
                     . " record has neither a 'collection' nor a 'collectionmemberid' field — "
-                    . "discipline/collection can't be resolved. Fine unless this record needs to create a related resource.</span><br>";
+                    . "discipline/collection can't be resolved. Fine unless this record needs to create a related resource.</span><br>");
             }
             $discipline = $collectionUri ? ($collectionsByUri[$collectionUri]['discipline'] ?? null) : null;
             if ($discipline === null && $collectionUri) {
@@ -265,11 +232,11 @@ class ApiController extends Controller
             if (trim($record->value) === 'n.a.') {
                 $naDefaults = $record->field->na_defaults ?? null;
                 if ($naDefaults) {
-                    echo "<b style='color:#e67e00'>n.a. value — substituting with configured default:</b> "
-                        . "<code>" . htmlspecialchars($naDefaults) . "</code><br>";
+                    $this->say("<b style='color:#e67e00'>n.a. value — substituting with configured default:</b> "
+                        . "<code>" . htmlspecialchars($naDefaults) . "</code><br>");
                     $record->value = $naDefaults;
                 } else {
-                    echo "<b style='color:#999'>n.a. value — no default configured, skipping.</b><br>";
+                    $this->say("<b style='color:#999'>n.a. value — no default configured, skipping.</b><br>");
                     $record->status = 2;
                     $record->error  = 'Skipped: value is n.a. and no ingestion default is configured for this field.';
                     $record->save();
@@ -283,8 +250,8 @@ class ApiController extends Controller
             // as a single part at index 0 — matching how it is stored in fields_mapping.
             if ($record->field->concatenate_parts) {
                 $value_parts = [0 => $record->value];
-                echo "<p><b>Concatenated mode</b> — entire value mapped as single field: "
-                    . "<code>" . htmlspecialchars($record->value) . "</code></p>";
+                $this->say("<p><b>Concatenated mode</b> — entire value mapped as single field: "
+                    . "<code>" . htmlspecialchars($record->value) . "</code></p>");
             } else {
                 $value_parts = $record->field->explode_char != ''
                     ? explode($record->field->explode_char, $record->value)
@@ -292,9 +259,9 @@ class ApiController extends Controller
             }
 
 
-            echo "<h4>Parts detected (" . count($value_parts) . "):</h4>";
-            echo "<table border='1' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:13px;'>";
-            echo "<tr style='background:#ddd'><th>Part</th><th>Value</th><th>Mapping</th></tr>";
+            $this->say("<h4>Parts detected (" . count($value_parts) . "):</h4>");
+            $this->say("<table border='1' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:13px;'>");
+            $this->say("<tr style='background:#ddd'><th>Part</th><th>Value</th><th>Mapping</th></tr>");
 
             foreach ($value_parts as $partIndex => $valuePart) {
                 $partMappings = $record->field->mapping->where('part', (string)$partIndex);
@@ -304,11 +271,11 @@ class ApiController extends Controller
                         . ($m->rank_id ? " rank:{$m->rank_id}" : '')
                         . ($m->parent  ? " parent:{$m->parent}" : '');
                 }
-                echo "<tr><td style='text-align:center'><b>$partIndex</b></td>"
+                $this->say("<tr><td style='text-align:center'><b>$partIndex</b></td>"
                     . "<td><code>" . htmlspecialchars($valuePart) . "</code></td>"
-                    . "<td style='font-size:12px'>" . implode('<br>', $mappingLines) . "</td></tr>";
+                    . "<td style='font-size:12px'>" . implode('<br>', $mappingLines) . "</td></tr>");
             }
-            echo "</table><br>";
+            $this->say("</table><br>");
 
             $pickGroups = [];
             $writeNodes = [];
@@ -371,9 +338,9 @@ class ApiController extends Controller
                 }
             }
 
-            echo "<h4>Pick groups (sorted deepest first):</h4>";
-            echo "<table border='1' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:13px;'>";
-            echo "<tr style='background:#ddd'><th>Sig</th><th>Table</th><th>Depth</th><th>Fields</th><th>FK type</th></tr>";
+            $this->say("<h4>Pick groups (sorted deepest first):</h4>");
+            $this->say("<table border='1' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:13px;'>");
+            $this->say("<tr style='background:#ddd'><th>Sig</th><th>Table</th><th>Depth</th><th>Fields</th><th>FK type</th></tr>");
             foreach ($pickGroups as $sig => $g) {
                 $fkType = isset($reverseFkGroups[$sig])
                     ? "<span style='color:orange'>reverse</span>"
@@ -383,19 +350,19 @@ class ApiController extends Controller
                     array_keys($g['fields']),
                     $g['fields']
                 ));
-                echo "<tr>"
+                $this->say("<tr>"
                     . "<td style='font-size:11px'>" . htmlspecialchars($sig) . "</td>"
                     . "<td><b>{$g['table']}</b></td>"
                     . "<td>{$g['depth']}</td>"
                     . "<td>$fields</td>"
                     . "<td>$fkType</td>"
-                    . "</tr>";
+                    . "</tr>");
             }
-            echo "</table><br>";
+            $this->say("</table><br>");
 
             $resolved = [];
 
-            echo "<h4>STEP 3 — forward FK resolution:</h4>";
+            $this->say("<h4>STEP 3 — forward FK resolution:</h4>");
             foreach ($pickGroups as $sig => &$group) {
                 $searchFields = $group['fields'];
 
@@ -414,7 +381,7 @@ class ApiController extends Controller
                     if ($v !== null && $v !== '') { $hasData = true; break; }
                 }
                 if (!$hasData) {
-                    echo "  [skip] {$group['table']}: no value for this specimen.<br>";
+                    $this->say("  [skip] {$group['table']}: no value for this specimen.<br>");
                     $skippedGroups[$sig] = true;
                     continue;
                 }
@@ -422,7 +389,7 @@ class ApiController extends Controller
                 if (isset($reverseFkGroups[$sig])) {
                     // Reverse FK: search only — parent URI not yet available.
                     // Creation happens in STEP 3b once the parent is resolved.
-                    echo "  [reverse FK — deferred] {$group['table']}: searching...<br>";
+                    $this->say("  [reverse FK — deferred] {$group['table']}: searching...<br>");
                     $uri = $this->searchResource(
                         $group['table'],
                         $searchFields,
@@ -432,12 +399,12 @@ class ApiController extends Controller
                         $discipline
                     );
                     if ($uri) {
-                        echo "  <span style='color:green'>Found existing: $uri</span><br>";
+                        $this->say("  <span style='color:green'>Found existing: $uri</span><br>");
                     } else {
-                        echo "  <span style='color:#999'>Not found — will attempt create in STEP 3b.</span><br>";
+                        $this->say("  <span style='color:#999'>Not found — will attempt create in STEP 3b.</span><br>");
                     }
                 } else {
-                    echo "  [forward FK] {$group['table']}: resolving...<br>";
+                    $this->say("  [forward FK] {$group['table']}: resolving...<br>");
                     $uri = $this->findOrCreateResource(
                         $group['table'],
                         $searchFields,
@@ -453,12 +420,12 @@ class ApiController extends Controller
 
                 if ($uri) {
                     $resolved[$group['mapping_id']] = $uri;
-                    echo "<span style='color:green'>  ✓ {$group['table']} → $uri</span><br>";
+                    $this->say("<span style='color:green'>  ✓ {$group['table']} → $uri</span><br>");
                 } elseif (!isset($reverseFkGroups[$sig])) {
                     // Only treat missing URI as fatal for forward FK groups.
                     // Reverse FK groups that are not found here will be retried in STEP 3b.
                     $errorMessage = "Could not resolve or create resource for table '{$group['table']}' with fields: " . json_encode($searchFields);
-                    echo "<span style='color:red'>  ✗ $errorMessage</span><br>";
+                    $this->say("<span style='color:red'>  ✗ $errorMessage</span><br>");
                     $record->status = 3;
                     $record->error  = $errorMessage;
                     $record->save();
@@ -469,7 +436,7 @@ class ApiController extends Controller
 
             // STEP 3b: Create reverse FK children now that their parent URI is resolved.
             // The parent URI is injected as the child's FK field before create.
-            echo "<h4>STEP 3b — reverse FK children:</h4>";
+            $this->say("<h4>STEP 3b — reverse FK children:</h4>");
             foreach ($pickGroups as $sig => $group) {
                 if (!isset($reverseFkGroups[$sig])) continue;
                 if (isset($skippedGroups[$sig])) continue;   // no value for this specimen
@@ -481,13 +448,13 @@ class ApiController extends Controller
                 $parentSig    = $parentPrefix . '|' . $parentTable . '|';
 
                 if (!isset($pickGroups[$parentSig])) {
-                    echo "  <span style='color:red'>✗ {$group['table']}: parent group not found (sig: $parentSig)</span><br>";
+                    $this->say("  <span style='color:red'>✗ {$group['table']}: parent group not found (sig: $parentSig)</span><br>");
                     continue;
                 }
 
                 $parentGroup = $pickGroups[$parentSig];
                 if (!isset($resolved[$parentGroup['mapping_id']])) {
-                    echo "  <span style='color:red'>✗ {$group['table']}: parent URI not resolved (mapping_id: {$parentGroup['mapping_id']})</span><br>";
+                    $this->say("  <span style='color:red'>✗ {$group['table']}: parent URI not resolved (mapping_id: {$parentGroup['mapping_id']})</span><br>");
                     continue;
                 }
 
@@ -495,15 +462,15 @@ class ApiController extends Controller
                 $childFields               = $group['fields'];
                 $childFields[$parentTable] = $parentUri;
 
-                echo "  {$group['table']} with {$parentTable}={$parentUri}...<br>";
-                echo "  Fields: " . htmlspecialchars(json_encode($childFields)) . "<br>";
+                $this->say("  {$group['table']} with {$parentTable}={$parentUri}...<br>");
+                $this->say("  Fields: " . htmlspecialchars(json_encode($childFields)) . "<br>");
 
                 // Check applicable defaults for this table
                 $tableDefaults = array_filter($requiredDefaults, function ($key) use ($group) {
                     return strtolower(explode('.', $key)[0] ?? '') === strtolower($group['table']);
                 }, ARRAY_FILTER_USE_KEY);
                 if (!empty($tableDefaults)) {
-                    echo "  Applying defaults: " . htmlspecialchars(json_encode($tableDefaults)) . "<br>";
+                    $this->say("  Applying defaults: " . htmlspecialchars(json_encode($tableDefaults)) . "<br>");
                 }
 
                 $uri = $this->findOrCreateResource(
@@ -520,10 +487,10 @@ class ApiController extends Controller
 
                 if ($uri) {
                     $resolved[$group['mapping_id']] = $uri;
-                    echo "  <span style='color:green'>✓ {$group['table']} → $uri</span><br>";
+                    $this->say("  <span style='color:green'>✓ {$group['table']} → $uri</span><br>");
                 } else {
                     $errorMessage = "Could not resolve or create reverse FK resource for table '{$group['table']}' with fields: " . json_encode($childFields);
-                    echo "  <span style='color:red'>✗ $errorMessage</span><br>";
+                    $this->say("  <span style='color:red'>✗ $errorMessage</span><br>");
                     $record->status = 3;
                     $record->error  = $errorMessage;
                     $record->save();
@@ -537,7 +504,7 @@ class ApiController extends Controller
 
             if (empty($delta)) {
                 $errorMessage = 'Delta is empty — no mappings could be resolved for this record.';
-                echo "<b style='color:red'>ERROR: $errorMessage</b><br>";
+                $this->say("<b style='color:red'>ERROR: $errorMessage</b><br>");
                 $record->status = 3;
                 $record->error  = $errorMessage;
                 $record->save();
@@ -549,7 +516,7 @@ class ApiController extends Controller
             $unknown = $this->unknownDeltaKey($delta, $relInfo, $rootTable);
             if ($unknown) {
                 $errorMessage = "Field '{$record->field->name}' is mapped to '{$unknown}', which does not exist in this Specify (a mapping error): nothing was written.";
-                echo "<b style='color:red'>ERROR: " . htmlspecialchars($errorMessage) . "</b><br>";
+                $this->say("<b style='color:red'>ERROR: " . htmlspecialchars($errorMessage) . "</b><br>");
                 $record->status = 3;
                 $record->error  = $errorMessage;
                 $record->save();
@@ -559,8 +526,8 @@ class ApiController extends Controller
             // STEP 4a: wrap dependent to-many relations (collectors, localitynamealiass, ...) as lists
             $this->normalizeDependents($delta, $relInfo, $rootTable, $position);
 
-            echo "<h4>Delta to merge:</h4><pre style='background:#f4f4f4;border:1px solid #ccc;padding:8px;'>"
-                . htmlspecialchars(json_encode($delta, JSON_PRETTY_PRINT)) . "</pre>";
+            $this->say("<h4>Delta to merge:</h4><pre style='background:#f4f4f4;border:1px solid #ccc;padding:8px;'>"
+                . htmlspecialchars(json_encode($delta, JSON_PRETTY_PRINT)) . "</pre>");
 
             // STEP 4b: Apply date precision — complete partial dates and inject *precision fields
             $delta = $this->applyDatePrecision($delta, $apiSchema, $rootTable, $relInfo);
@@ -578,21 +545,21 @@ class ApiController extends Controller
                 $delta     = $check['delta'];
                 $conflicts = $check['conflicts'];
 
-                echo "<h4>Existing values in Specify (project does not overwrite):</h4>";
-                echo "<table border='1' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:13px;'>";
-                echo "<tr style='background:#ddd'><th>Part</th><th>In Specify</th><th>Ours</th><th>Decision</th></tr>";
+                $this->say("<h4>Existing values in Specify (project does not overwrite):</h4>");
+                $this->say("<table border='1' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:13px;'>");
+                $this->say("<tr style='background:#ddd'><th>Part</th><th>In Specify</th><th>Ours</th><th>Decision</th></tr>");
                 foreach ($check['decisions'] as $d) {
                     $color = $d['decision'] === 'conflict' ? 'red' : ($d['decision'] === 'equal' ? '#999' : 'green');
-                    echo "<tr><td>" . htmlspecialchars($d['path']) . "</td>"
+                    $this->say("<tr><td>" . htmlspecialchars($d['path']) . "</td>"
                         . "<td><code>" . htmlspecialchars((string) $d['existing']) . "</code></td>"
                         . "<td><code>" . htmlspecialchars((string) $d['proposed']) . "</code></td>"
-                        . "<td style='color:$color'><b>" . $d['decision'] . "</b></td></tr>";
+                        . "<td style='color:$color'><b>" . $d['decision'] . "</b></td></tr>");
                 }
-                echo "</table><br>";
+                $this->say("</table><br>");
 
                 if ($conflicts && empty($delta) && !$dryRun) {
                     $this->markConflict($record, $conflicts);
-                    echo "<b style='color:#e67e00'>CONFLICT: every part already has a different value in Specify — nothing written.</b><br>";
+                    $this->say("<b style='color:#e67e00'>CONFLICT: every part already has a different value in Specify — nothing written.</b><br>");
                     continue;
                 }
             }
@@ -606,7 +573,7 @@ class ApiController extends Controller
             // identifiers...) the collection the session is logged in to, whatever the payload says. So a record of another
             // collection gets them in the wrong one: say it, the project must use the collection of its records.
             if ($collectionUri && preg_match('#/(\d+)/$#', $collectionUri, $cm) && $cm[1] !== $wanted) {
-                echo "<span style='color:#e67e00'>Note: this record belongs to collection {$cm[1]} but the session is logged in to collection {$wanted}: objects Specify creates in tables scoped to a collection (determinations, preparations, other identifiers...) are given collection {$wanted}. Set the collection of the project to {$cm[1]}.</span><br>";
+                $this->say("<span style='color:#e67e00'>Note: this record belongs to collection {$cm[1]} but the session is logged in to collection {$wanted}: objects Specify creates in tables scoped to a collection (determinations, preparations, other identifiers...) are given collection {$wanted}. Set the collection of the project to {$cm[1]}.</span><br>");
             }
             $this->addDisciplineToNewObjects($delta, $exist, $relInfo, $rootTable, $discipline, $position);
             $this->recursiveMerge($exist, $delta, $position);
@@ -617,9 +584,9 @@ class ApiController extends Controller
             $payload = json_encode($exist);
 
             if ($dryRun) {
-                echo "<h4 style='color:#b30000'>DRY RUN — PUT skipped.</h4>";
-                echo "<h4>Merged payload that would be PUT:</h4><pre style='background:#eef;border:1px solid #ccc;padding:8px;'>"
-                    . htmlspecialchars(json_encode($exist, JSON_PRETTY_PRINT)) . "</pre>";
+                $this->say("<h4 style='color:#b30000'>DRY RUN — PUT skipped.</h4>");
+                $this->say("<h4>Merged payload that would be PUT:</h4><pre style='background:#eef;border:1px solid #ccc;padding:8px;'>"
+                    . htmlspecialchars(json_encode($exist, JSON_PRETTY_PRINT)) . "</pre>");
                 continue;
             }
 
@@ -634,14 +601,14 @@ class ApiController extends Controller
             $put_code   = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
 
-            echo "<strong>PUT response: HTTP $put_code</strong><br>";
+            $this->say("<strong>PUT response: HTTP $put_code</strong><br>");
             if ($put_code >= 200 && $put_code < 300) {
                 if ($conflicts) {
-                    echo "<b style='color:#e67e00'>PARTIAL: record updated, but " . count($conflicts)
-                        . " part(s) already had a different value in Specify and were left as they were.</b><br>";
+                    $this->say("<b style='color:#e67e00'>PARTIAL: record updated, but " . count($conflicts)
+                        . " part(s) already had a different value in Specify and were left as they were.</b><br>");
                     $this->markConflict($record, $conflicts);
                 } else {
-                    echo "<b style='color:green'>SUCCESS: Record updated.</b><br>";
+                    $this->say("<b style='color:green'>SUCCESS: Record updated.</b><br>");
                     $record->status = 2;
                     $record->error  = null;
                     $record->save();
@@ -656,14 +623,14 @@ class ApiController extends Controller
                         $errorMessage = trim(($errorData['exception'] ?? 'Error') . ': ' . $errorData['data'] . ' (' . $errorMessage . ')');
                     }
                 }
-                echo "<b style='color:red'>PUT ERROR:</b><pre>" . htmlspecialchars($put_output) . "</pre>";
+                $this->say("<b style='color:red'>PUT ERROR:</b><pre>" . htmlspecialchars($put_output) . "</pre>");
                 $record->status = 3;
                 $record->error  = $errorMessage;
                 $record->save();
             }
             } catch (\Throwable $e) {
                 // one record failing must not stop the others, nor stay first in the queue to fail again on every run
-                echo "<b style='color:red'>ERROR: " . htmlspecialchars($e->getMessage()) . "</b><br>";
+                $this->say("<b style='color:red'>ERROR: " . htmlspecialchars($e->getMessage()) . "</b><br>");
                 $record->status = 3;
                 $record->error  = mb_substr($e->getMessage(), 0, 1000);
                 $record->save();
@@ -696,29 +663,29 @@ class ApiController extends Controller
                 ? rtrim($specify7URL, '/') . '/specify/view/' . $nextTable . '/' . $nextObjectId . '/'
                 : null;
 
-            echo "<hr><h3>Next to process</h3>";
-            echo "Record ID: <b>{$next->id}</b> | " . htmlspecialchars($nextTable) . '.' . htmlspecialchars($nextField)
-                . ": <code>" . htmlspecialchars($nextValue) . "</code><br>";
-            echo "Field: <b>{$next->field->name}</b> (field_id={$next->field_id})<br>";
-            echo "Value: <code style='background:#eee;padding:2px 6px;'>" . htmlspecialchars($next->value) . "</code><br>";
+            $this->say("<hr><h3>Next to process</h3>");
+            $this->say("Record ID: <b>{$next->id}</b> | " . htmlspecialchars($nextTable) . '.' . htmlspecialchars($nextField)
+                . ": <code>" . htmlspecialchars($nextValue) . "</code><br>");
+            $this->say("Field: <b>{$next->field->name}</b> (field_id={$next->field_id})<br>");
+            $this->say("Value: <code style='background:#eee;padding:2px 6px;'>" . htmlspecialchars($next->value) . "</code><br>");
             if ($nextSpecifyUrl) {
-                echo "<a href='$nextSpecifyUrl' target='_blank'>Open in Specify</a><br><br>";
+                $this->say("<a href='$nextSpecifyUrl' target='_blank'>Open in Specify</a><br><br>");
             }
             $nextUrl = url('/validate/manual/' . $next->id);
-            echo "<a href='$nextUrl' style='display:inline-block;padding:10px 24px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold;'>&#9654; Process next</a>";
+            $this->say("<a href='$nextUrl' style='display:inline-block;padding:10px 24px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold;'>&#9654; Process next</a>");
         } elseif ($next) {
             // there IS a next record, just its project couldn't be resolved for
             // this preview — still offer to process it (it'll surface its own
             // proper error there) rather than falsely saying nothing is left.
             $nextUrl = url('/validate/manual/' . $next->id);
-            echo "<hr><h3>Next to process</h3>";
-            echo "Record ID: <b>{$next->id}</b> — project could not be resolved for preview.<br>";
-            echo "<a href='$nextUrl' style='display:inline-block;padding:10px 24px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold;'>&#9654; Process next</a>";
+            $this->say("<hr><h3>Next to process</h3>");
+            $this->say("Record ID: <b>{$next->id}</b> — project could not be resolved for preview.<br>");
+            $this->say("<a href='$nextUrl' style='display:inline-block;padding:10px 24px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold;'>&#9654; Process next</a>");
         } else {
-            echo "<hr><b style='color:green'>No more records to process.</b>";
+            $this->say("<hr><b style='color:green'>No more records to process.</b>");
         }
 
-        echo "<br><br><a href='" . url('/validated') . "'>&#8592; Back to validated list</a>";
+        $this->say("<br><br><a href='" . url('/validated') . "'>&#8592; Back to validated list</a>");
     }
 
     // -------------------------------------------------------------------------
@@ -982,10 +949,10 @@ class ApiController extends Controller
             if (!$mapping) continue;
 
             $path = $this->getMappingPath($mapping);
-            echo "getMappingPath for mappingId $mappingId: " . implode(' → ', $path) . "<br>";
+            $this->say("getMappingPath for mappingId $mappingId: " . implode(' → ', $path) . "<br>");
             array_pop($path);   // remove the pick field (e.g. 'localityname')
             array_shift($path); // drop the root segment — same reasoning as buildDelta() above
-            echo "After pop+shift: " . implode(' → ', $path) . "<br>";
+            $this->say("After pop+shift: " . implode(' → ', $path) . "<br>");
 
             if (empty($path)) continue;
 
@@ -1185,7 +1152,7 @@ class ApiController extends Controller
 
         [$mapped, $rank] = explode('_', $rankId, 2);
         if ($mapped !== $m[1]) {
-            echo "  <span style='color:#2563eb'>" . htmlspecialchars($table) . ": the mapping names tree {$mapped}; the discipline of this record uses tree {$m[1]}, which is the one searched.</span><br>";
+            $this->say("  <span style='color:#2563eb'>" . htmlspecialchars($table) . ": the mapping names tree {$mapped}; the discipline of this record uses tree {$m[1]}, which is the one searched.</span><br>");
         }
 
         return $m[1] . '_' . $rank;
@@ -1216,7 +1183,7 @@ class ApiController extends Controller
         $searchFields = $this->applyRankFilter($this->urisToIds($fields), $rankId);
 
         $url  = $specify7URL . '/api/specify/' . $table . '/?' . http_build_query($searchFields);
-        echo "  GET $url<br>";
+        $this->say("  GET $url<br>");
         $res  = $this->executeCurl($url, null, $cookie_file, $headers);
         $data = json_decode($res, true);
 
@@ -1251,7 +1218,7 @@ class ApiController extends Controller
         $searchFields = $this->applyRankFilter($this->urisToIds($fields), $rankId);
 
         $url  = $specify7URL . '/api/specify/' . $table . '/?' . http_build_query($searchFields);
-        echo "  GET $url<br>";
+        $this->say("  GET $url<br>");
         $res  = $this->executeCurl($url, null, $cookie_file, $headers);
         $data = json_decode($res, true);
 
@@ -1301,22 +1268,22 @@ class ApiController extends Controller
             }
         }
 
-        echo "  POST payload: " . htmlspecialchars(json_encode($createFields)) . "<br>";
+        $this->say("  POST payload: " . htmlspecialchars(json_encode($createFields)) . "<br>");
 
         if ($dryRun) {
             // a dry run writes nothing, not even the objects a value would need: the address stands in for the new one
-            echo "  <span style='color:#b30000'>DRY RUN — $table not created (it would be).</span><br>";
+            $this->say("  <span style='color:#b30000'>DRY RUN — $table not created (it would be).</span><br>");
 
             return '/api/specify/' . $table . '/0/';
         }
 
         $url_post = $specify7URL . '/api/specify/' . $table . '/';
-        echo "  POST $url_post<br>";
+        $this->say("  POST $url_post<br>");
         $out    = $this->executeCurl($url_post, json_encode($createFields), $cookie_file, $headers);
         $result = json_decode($out, true);
 
         if (empty($result['resource_uri'])) {
-            echo "  <span style='color:red'>POST failed: " . htmlspecialchars($out) . "</span><br>";
+            $this->say("  <span style='color:red'>POST failed: " . htmlspecialchars($out) . "</span><br>");
         }
 
         return $result['resource_uri'] ?? null;
@@ -1554,8 +1521,8 @@ $validSegments = array_filter($rawSegments, function ($seg) {
             $delta[$key]          = sprintf('%04d-%02d-%02d', (int)$year, (int)$month, (int)$day);
             $delta[$precisionField] = $precision;
 
-            echo "  <span style='color:#2563eb'>Date field <b>$key</b>: "
-                . htmlspecialchars($value) . " → {$delta[$key]} (precision=$precision, {$precisionField}={$precision})</span><br>";
+            $this->say("  <span style='color:#2563eb'>Date field <b>$key</b>: "
+                . htmlspecialchars($value) . " → {$delta[$key]} (precision=$precision, {$precisionField}={$precision})</span><br>");
         }
 
         return $delta;

@@ -216,7 +216,7 @@
                 }
 
                 // The stored value is always lowercase (that's what gets saved and what
-                // ApiController::resolveSyncRoot() compares against), but Specify's schema
+                // SpecifySync::resolveSyncRoot() compares against), but Specify's schema
                 // lists table names capitalized (e.g. "Preparation", not "preparation") —
                 // match case-insensitively so a previously-saved value still highlights the
                 // right option instead of always falling into the "not in schema" fallback.

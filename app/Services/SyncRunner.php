@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Exceptions\SyncAborted;
-use App\Http\Controllers\ApiController;
 use App\Models\Project;
 use App\Models\SyncRun;
 use App\Models\User;
@@ -16,15 +15,15 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * Runs the sync of a project without anybody looking at a page (the scheduled sync, or `platform:sync-due --project`),
- * and keeps the history of every run, manual ones included. What the sync prints for a person to read on the manual
- * page is captured as the log of the run.
+ * runs one record from the manual page or the conflicts page, and keeps the history of every run with the report the
+ * sync wrote (SpecifySync).
  *
  * Only what is waiting is sent (status 1, or 6 = an administrator approved overwriting). A record that fails is marked
  * as an error and is not tried again by itself, and a conflict waits for a person, exactly as on the manual page.
  */
 class SyncRunner
 {
-    public function __construct(private ApiController $sync)
+    public function __construct(private SpecifySync $sync)
     {
     }
 
@@ -48,7 +47,7 @@ class SyncRunner
         $failure = null;
         $deadline = time() + (int) config('sync.auto_time_budget');
 
-        ob_start();
+        $output = '';
         try {
             if (! config('services.specify.url')) {
                 throw new SyncAborted('The connection to the collection database is not configured (API_URL).');
@@ -61,8 +60,12 @@ class SyncRunner
                 }
                 $seen = array_merge($seen, $records->pluck('id')->all());
 
-                echo '<h3>' . count($seen) . ' records so far</h3>';
-                $this->sync->syncRecords($records, null, false, false);
+                $output .= '<h3>' . count($seen) . ' records so far</h3>';
+                try {
+                    $this->sync->syncRecords($records, null, false, false);
+                } finally {
+                    $output .= $this->sync->takeLog();
+                }
             }
         } catch (SyncAborted $e) {
             $failure = $e->getMessage();
@@ -70,15 +73,46 @@ class SyncRunner
             Log::error('Automatic sync failed', ['project' => $project->id, 'exception' => $e]);
             $failure = get_class($e) . ': ' . $e->getMessage();
         }
-        $output = (string) ob_get_clean();
 
         $this->forgetCookieJar();
 
         return $this->finish($run, $project, $seen, $output, $failure);
     }
 
-    /** Records a run made from the manual page: it processed $records, and printed $output (HTML). */
-    public function recordManual(Collection $records, string $output, ?int $userId, ?string $failure = null): ?SyncRun
+    /**
+     * A run started by a person: the record asked for (from the validated list or the conflicts page, whatever its
+     * status: the person decides), or else the oldest one waiting. Kept in the history unless it is a dry run, which
+     * changes nothing. Returns the report (HTML), or null when the record asked for cannot be synced at all.
+     */
+    public function manual($targetId, bool $dryRun, ?int $userId): ?string
+    {
+        if ($targetId) {
+            $records = Validate_fields::where('id', $targetId)->whereHas('field.mapping')->get();
+            if ($records->isEmpty()) {
+                return null;
+            }
+        } else {
+            $records = Validate_fields::whereIn('status', [1, 6])->whereHas('field.mapping')->orderBy('id')->limit(1)->get();
+        }
+
+        $failure = null;
+        try {
+            $this->sync->syncRecords($records, $targetId, $dryRun, true);
+        } catch (SyncAborted $e) {
+            $failure = $e->getMessage();
+        }
+        $output = $this->sync->takeLog();
+
+        if (! $dryRun) {
+            $this->recordManual($records, $output, $userId, $failure);
+        }
+
+        // nothing more to show when the run could not start
+        return $failure ? $output . $failure : $output;
+    }
+
+    /** Records a run made by a person: it processed $records, and wrote $output (HTML). */
+    private function recordManual(Collection $records, string $output, ?int $userId, ?string $failure = null): ?SyncRun
     {
         $first = $records->first();
         if (! $first) {
