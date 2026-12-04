@@ -565,9 +565,9 @@ function checkDateField(param, nodeId) {
  
             tables.forEach(function (table, i) {
                 var fields = arguments.length > 1 ? arguments[i] : arguments[0];
-                // $j.when com um único argumento não envolve em array
+                // $j.when with a single argument does not wrap it in an array
                 if (!Array.isArray(fields)) fields = [fields];
-                // quando só há uma tabela, $.when passa os args directamente
+                // with only one table, $.when passes the arguments as they are
                 var data = requiredFieldsCache[table] || [];
                 data.forEach(function (f) {
                     var key = table + '.' + f.name.toLowerCase();

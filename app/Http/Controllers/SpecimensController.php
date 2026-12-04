@@ -382,7 +382,7 @@ class SpecimensController extends Controller
 				}
 			}
 
-			//altera para 0 o status dos registos que foram apagados pelo utilizador
+			//the lines the person removed from the form: status 0
 			CollaborativeField::where([
 				['user_id', '=', $user_id],
 				['specimen_id', '=', $specimen_id],

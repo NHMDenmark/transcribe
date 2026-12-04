@@ -16,14 +16,14 @@ Route::get('/email/verify', function () {
     return view('auth.verify');
 })->middleware('auth')->name('verification.notice');
 
-// Agrupamos as rotas de autenticação para manter o ficheiro organizado
+// sign-in through an external provider (Socialite)
 Route::prefix('auth')->group(function () {
     
-    // 1. Rota para redirecionar o utilizador para o provider (ex: /auth/google/redirect)
+    // sends the person to the provider (e.g. /auth/google/redirect)
     Route::get('/{provider}/redirect', [SocialiteController::class, 'redirect'])
         ->name('social.redirect');
 
-    // 2. Rota de callback onde o provider devolve os dados (ex: /auth/google/callback)
+    // where the provider sends them back (e.g. /auth/google/callback)
     Route::get('/{provider}/callback', [SocialiteController::class, 'callback'])
         ->name('social.callback');
 });
