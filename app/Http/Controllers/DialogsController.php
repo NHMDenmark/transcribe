@@ -83,10 +83,10 @@ class DialogsController extends Controller
             return redirect('/')->with('error', 'Unauthorized Page');
         }
 
-        $language = Language::find($language_id);
+        $language = Language::findOrFail($language_id);
         $dialogs = Dialog::where('language', '=', $language->iso2)->get();
-        $masterlanguage = Language::where('master', '=', '1')->first();
-        $masterdialogs = Dialog::where('language', '=', $masterlanguage->iso2)->get()->toarray();
+        $master_iso2 = Language::where('master', '=', '1')->value('iso2');
+        $masterdialogs = $master_iso2 ? Dialog::where('language', '=', $master_iso2)->get()->toarray() : [];
 
         return view('languages.dialogsedit')->with('dialogstoedit', $dialogs)->with('masterdialogs', $masterdialogs);
     }

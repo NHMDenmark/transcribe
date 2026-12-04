@@ -502,6 +502,9 @@ class SpecimensController extends Controller
 		$query = $request->input('query');
 
 		$field = Field::where('id', '=', $request->id)->first();
+		if (!$field) {
+			return [];   // no such field: nothing to suggest
+		}
 
 		$options = $field->option_values;
 		$explode_char = $field->explode_char ?? '|';
