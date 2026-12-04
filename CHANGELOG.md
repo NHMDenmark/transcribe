@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 
 ---
 
-## [Unreleased]
+## [1.2.0] — 2026-12-04
 
 ### Changed
 - **Laravel 13** (was Laravel 10, which no longer receives security fixes). **PHP 8.3 or newer is now required** (8.4 recommended); PHP 8.2 stops receiving security fixes at the end of 2026. Sanctum 4, Tinker 3 and Carbon 3 come with it; `composer audit` reports no advisories.
@@ -25,6 +25,11 @@ All notable changes to this project are documented here.
 - An upload of specimens is all or nothing: a file with a bad row no longer leaves a project half replaced (or emptied), and a failure is shown as a message instead of printing the error into the page.
 - Promotion to a higher level tries the levels in order of their points, so a person always ends at the highest level they reach.
 
+### Removed
+- Addresses that changed data when visited (GET): `/update_user_counts`, `/users_weekly_report`, `/update_project_stats`, `/promote_users`, `/validate/autovalidate`, `/validate/reevaulate_validation` (a one-off repair of old data), `/build_all_missing_dialogs`, `/update_tree_options` and `/fill_options_from_current` (both broken), and `/ingest_validated_nested` (the same page as `/validate/manual`). Nothing in the interface linked to them; the scheduler already does the counts, the project figures and the weekly ranking. If a cron job on the server called any of them, remove it: the cron line of [the installation guide](docs/installation.md#the-scheduler-cron) is all that is needed.
+- Code nobody used: empty controller stubs, methods without a route, three views, routes that pointed to methods that do not exist (`/ingest_validated`, `create`/`edit`/`update` of user categories), relations that pointed to classes that do not exist, unused `use` statements, commented-out code (including HTML comments that were sent to every browser), and the Laravel broadcasting leftovers (`BroadcastServiceProvider`, `routes/channels.php`, `config/broadcasting.php`, the `BROADCAST_DRIVER` and `PUSHER_*` lines of `.env.example`).
+- `.env.example`: the Memcached, Redis, AWS and `VITE_APP_NAME` lines, which the platform does not use.
+
 ### Security
 - What users type reaches other people's pages as text, never as markup: comments (addresses in them are still links), transcribed values, error messages and names in the validation, contributors and users lists, and the texts of fields, languages and levels in the administration.
 - A submission only stores the fields of that project the person may work on (their level, not hidden by them) for a specimen of that project, the same ones the form shows; anything else in a hand-made request is left out.
@@ -32,11 +37,6 @@ All notable changes to this project are documented here.
 - The language cookie and the browser's language count only when they name a language of the platform; the sort column of the validated list only when it is one of its columns.
 - In production, addresses are built on `APP_URL` even when the routes are cached (`php artisan optimize`).
 - The field-view and hide-field buttons only go back to a page of this site (an address like `//other.site` was followed).
-
-### Removed
-- Addresses that changed data when visited (GET): `/update_user_counts`, `/users_weekly_report`, `/update_project_stats`, `/promote_users`, `/validate/autovalidate`, `/validate/reevaulate_validation` (a one-off repair of old data), `/build_all_missing_dialogs`, `/update_tree_options` and `/fill_options_from_current` (both broken), and `/ingest_validated_nested` (the same page as `/validate/manual`). Nothing in the interface linked to them; the scheduler already does the counts, the project figures and the weekly ranking. If a cron job on the server called any of them, remove it: the cron line of [the installation guide](docs/installation.md#the-scheduler-cron) is all that is needed.
-- Code nobody used: empty controller stubs, methods without a route, three views, routes that pointed to methods that do not exist (`/ingest_validated`, `create`/`edit`/`update` of user categories), relations that pointed to classes that do not exist, unused `use` statements, commented-out code (including HTML comments that were sent to every browser), and the Laravel broadcasting leftovers (`BroadcastServiceProvider`, `routes/channels.php`, `config/broadcasting.php`, the `BROADCAST_DRIVER` and `PUSHER_*` lines of `.env.example`).
-- `.env.example`: the Memcached, Redis, AWS and `VITE_APP_NAME` lines, which the platform does not use.
 
 ### Upgrading from 1.1.0
 ```
