@@ -14,6 +14,8 @@ use App\Models\Dialog;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Requests\SpecimenRequest;
 use App\Imports\SpecimenImport;
+use App\Services\NextPick;
+use App\Services\ProjectStats;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Gate;
 
@@ -201,21 +203,26 @@ class ProjectsController extends Controller
 		set_time_limit(180);   // a large upload of specimens takes a while
 		$this->authorizeProject(Project::find($request->project_id));
 
-		if ($request->replace_update == 0) {
-			$records = Specimen::where('project_id', '=', $request->project_id)->delete();
-		}
-
+		// all or nothing: a file that fails half way leaves the project's specimens as they were (a replace no
+		// longer empties the project first and then stops)
 		try {
-
-			Excel::import(new SpecimenImport, $request->file('file'));
-			//new/replaced specimens change specimens_count and possible_fields x specimens_count
-			app(ProjectStats::class)->update([(int) $request->project_id]);
-			return redirect('projects/' . $request->project_id . '/specimens')->with('success', 'file was imported');
-		} catch (\Exception $ex) {
-			Log::info($ex);
-			echo $ex;
-
+			DB::transaction(function () use ($request) {
+				if ($request->replace_update == 0) {
+					Specimen::where('project_id', '=', $request->project_id)->delete();
+				}
+				Excel::import(new SpecimenImport, $request->file('file'));
+			});
+		} catch (\Illuminate\Validation\ValidationException $ex) {
+			throw $ex;   // a row the import's rules refuse: back to the form, with the row named
+		} catch (\Throwable $ex) {
+			Log::error($ex);
+			return redirect('/projects/' . $request->project_id . '/upload')
+				->with('error', 'The file could not be imported; nothing was changed.');
 		}
+
+		//new/replaced specimens change specimens_count and possible_fields x specimens_count
+		app(ProjectStats::class)->update([(int) $request->project_id]);
+		return redirect('projects/' . $request->project_id . '/specimens')->with('success', 'file was imported');
 	}
 
 	public function specimens($project_id)

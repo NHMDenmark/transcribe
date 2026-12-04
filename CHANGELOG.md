@@ -22,6 +22,7 @@ All notable changes to this project are documented here.
 - The project page shows the number of specimens again (it was empty).
 - The export of validated values as CSV no longer writes a temporary file into `public/` (two downloads at the same moment could mix), and no longer fails when there is nothing to export.
 - A failed connection while logging in to Specify is logged instead of being printed into the page.
+- An upload of specimens is all or nothing: a file with a bad row no longer leaves a project half replaced (or emptied), and a failure is shown as a message instead of printing the error into the page.
 - Promotion to a higher level tries the levels in order of their points, so a person always ends at the highest level they reach.
 
 ### Security
