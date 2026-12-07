@@ -96,6 +96,30 @@
         </div>
     </div>
 
+    @if($user->tokens->isNotEmpty())
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">{!! get_dialogs('API keys', $active_language) !!}</h5>
+            <p class="form-text mt-0">{!! get_dialogs('Programs holding one of these keys submit in your name. Revoke a key you do not recognise.', $active_language) !!}</p>
+            <ul class="list-group">
+                @foreach($user->tokens as $key)
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+                    <div>
+                        {{ $key->name }}
+                        <div class="form-text mt-0">{!! get_dialogs('Created', $active_language) !!} {{ $key->created_at?->format('Y-m-d') }} · {!! get_dialogs('Last used', $active_language) !!} {{ $key->last_used_at?->format('Y-m-d H:i') ?? '—' }}</div>
+                    </div>
+                    <form method="post" action="{{ url('/profile/api-keys/' . $key->id) }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-outline-danger btn-sm">{!! get_dialogs('Revoke', $active_language) !!}</button>
+                    </form>
+                </li>
+                @endforeach
+            </ul>
+        </div>
+    </div>
+    @endif
+
     <div class="card mb-4 border-danger">
         <div class="card-body">
             <h5 class="card-title text-danger">{!! get_dialogs('Delete my account', $active_language) !!}</h5>

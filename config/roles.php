@@ -32,12 +32,13 @@ return [
         'view-all-submissions' => ['root', 'admin'],
         'view-project-submissions' => ['root', 'admin', 'project_manager'],
         'manage-projects' => ['root', 'admin', 'project_manager'],
+        'manage-api-keys' => ['root', 'admin', 'project_manager'],
         'see-others-submissions' => ['root', 'admin', 'project_manager'],
         'resolve-conflicts' => ['root', 'admin', 'project_manager'],
     ],
 
     // a project_manager only has these on the projects they manage
-    'project_scoped' => ['manage-projects', 'see-others-submissions', 'resolve-conflicts', 'view-project-submissions'],
+    'project_scoped' => ['manage-api-keys', 'manage-projects','see-others-submissions', 'resolve-conflicts', 'view-project-submissions'],
 
     // these roles are not held back by a field's or specimen's minimum level
     'ignore_level' => ['root', 'admin'],

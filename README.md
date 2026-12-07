@@ -36,6 +36,7 @@ Point the web server at the `public` folder. The complete guide, with the server
 | [docs/configuration.md](docs/configuration.md) | `.env`, settings, languages, user levels, roles, sign-in providers, the Specify connection |
 | [docs/administration.md](docs/administration.md) | How it works and how to run it: fields, projects, validation, sync, people, the website |
 | [docs/transcribing.md](docs/transcribing.md) | A guide for contributors |
+| [docs/api.md](docs/api.md) | The API: transcribing with a program (AI agents), and API keys |
 | [docs/development.md](docs/development.md) | Working on the code: tests, the build, conventions |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each version, and the manual steps of an update |
 

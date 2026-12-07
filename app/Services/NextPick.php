@@ -22,10 +22,16 @@ use Illuminate\Support\Facades\Auth;
  * A combination is outstanding when the field belongs to the project, is within the person's level and not banned by
  * them, and the pair is neither validated, nor imported from Specify, nor already submitted by them. Combinations
  * with pending contributions from other people come first so consensus is reached sooner.
+ *
+ * The API has no session: it passes the skipped combinations itself, and may ask for some fields only.
  */
 class NextPick
 {
-    public function for($project_id): array
+    /**
+     * @param  array<string>|null  $skipped  "specimen*field" combinations to pass over; null: those of this session
+     * @param  array<int>|null  $onlyFields  consider these fields only
+     */
+    public function for($project_id, ?array $skipped = null, ?array $onlyFields = null): array
     {
         if (Auth::check()) {
             $user_id = auth()->user()->id;
@@ -50,6 +56,9 @@ class NextPick
 
         // fields of this project the person may work on (level / not banned), in field order
         $project_field_ids = project_fields_for_user($project, $user_id);
+        if ($onlyFields !== null) {
+            $project_field_ids = array_values(array_intersect($project_field_ids, $onlyFields));
+        }
         if (empty($project_field_ids)) {
             return [];
         }
@@ -85,8 +94,8 @@ class NextPick
             $done[$row->specimen_id . '*' . $row->field_id] = true;
         }
 
-        // combinations skipped by this person during this session (see SpecimensController::show())
-        $visited = session()->get('visited_specimen') ?: [];
+        // combinations skipped by this person (at the form: during this session, see SpecimensController::show())
+        $visited = $skipped ?? (session()->get('visited_specimen') ?: []);
         $is_visited = function ($specimen_id, $field_id) use ($visited) {
             return in_array($specimen_id . '*' . $field_id, $visited)
                 || in_array($specimen_id . '*%', $visited);

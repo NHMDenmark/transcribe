@@ -12,10 +12,8 @@ use App\Models\Project;
 use App\Models\UserCategory;
 use App\Models\Comment;
 use App\Models\Field;
-use App\Services\AutoValidation;
 use App\Services\NextPick;
-use App\Services\ProjectStats;
-use App\Services\UserCounts;
+use App\Services\Submissions;
 
 use Illuminate\Support\Facades\Mail;
 
@@ -289,11 +287,6 @@ class SpecimensController extends Controller
 		}
 		$allowed_fields = project_fields_for_user($project, $user_id);
 
-		$different_values_message = 0;
-
-		$different_values = array();
-		$equal_values = array();
-
 		// Server time when the form was rendered, encrypted so it can't be tampered with.
 		$displayed_at = null;
 		try {
@@ -301,98 +294,49 @@ class SpecimensController extends Controller
 		} catch (\Throwable $e) {
 		}
 
+		// the form's inputs as lines of text, field by field
+		$answers = [];
 		foreach ((array) $request->input('field') as $field_id => $field_value) {
 			if (!in_array((int) $field_id, array_map('intval', $allowed_fields), true) || !is_array($field_value)) {
 				continue;
 			}
 			$field = Field::find($field_id);
-			$fields_position_submited = array();
-			$position = 0;
+			$answers[$field_id] = [];
 			foreach ($field_value as $key => $value) {
-				$position = $position + 1;
-				$fields_position_submited[] = $position;
-
 				if ($value == 'keepfield') {
-					$Collaborative_field = new CollaborativeField;
-				} else {
-					if (is_array($value) && $field->joinsChoices()) {
-						// the ticked options of one line, as one value (a checkboxes field with a separator)
-						$concatenated_value = $field->joinChoices($value);
-					} elseif (is_array($value)) {
-						if ($field->explode_save_direction == 'reverse') {
-							$value = array_reverse($value);
-						}
-						$concatenated_value = '';
-						foreach ($value as $individual_value) {
-							if ($individual_value == '') {
-							}
-							$concatenated_value .= $individual_value . $field->explode_char;
-						}
-						$concatenated_value = trim($concatenated_value, $field->explode_char);
-					} else {
-						$concatenated_value = $value;
-					}
-					if ($concatenated_value == null) {
-						$concatenated_value = '';
-					}
-
-					//doubt/deducted are posted keyed by the same position index as the field's own
-					//value (see show.blade.php), so each line's flags line up with that line.
-					$doubt = $request->input("doubt.$field_id.$key", 0);
-					$deducted = $request->input("deducted.$field_id.$key", 0);
-
-					//set status to 0 for any previous submission by this user to the same field
-					CollaborativeField::where([
-						['user_id', '=', $user_id],
-						['specimen_id', '=', $specimen_id],
-						['field_id', '=', $field_id],
-						['position', '=', $position]
-					])->update(['status' => 0]);
-
-					$Collaborative_field = new CollaborativeField;
-					$Collaborative_field->value = $concatenated_value;
-					$Collaborative_field->position = $position;
-					$Collaborative_field->specimen_id = $specimen_id;
-					$Collaborative_field->field_id = $field_id;
-					$Collaborative_field->user_id = $user_id;
-					$Collaborative_field->doubt = $doubt;
-					$Collaborative_field->deducted = $deducted;
-					$Collaborative_field->points = $points;
-					//project_id is known here (the submitted form's own project) — persisting
-					//it removes the need for anything downstream to guess it from specimen_id,
-					//which is ambiguous once a specimen_id can mean different things per project.
-					$Collaborative_field->project_id = $project_id;
-					$Collaborative_field->displayed_at = $displayed_at;
-					$Collaborative_field->save();
-
-					$fields_existent = CollaborativeField::where('user_id', '!=', $user_id)->where('specimen_id', '=', $specimen_id)->where('field_id', '=', $field_id)->where('position', '=', $position)->where('status', '=', 1)->pluck('value')->toarray();
-
-					$concatenated_value_to_compare = $concatenated_value;
-					$new_array = array_count_values($fields_existent);
-					foreach ($new_array as $field_existent => $count) {
-						$field_existent_to_compare = $field_existent;
-						if ($field_existent_to_compare == $concatenated_value_to_compare) {
-							$equal_values[$field_id][$position] = $count;
-						} else {
-							$submitted_values[$field_id][$position] = $concatenated_value;
-							$different_values[$field_id][$position][$field_existent] = $count;
-							$different_values_message = $different_values_message + 1;
-						}
-					}
+					$answers[$field_id][] = ['value' => null];
+					continue;
 				}
-			}
+				if (is_array($value) && $field->joinsChoices()) {
+					// the ticked options of one line, as one value (a checkboxes field with a separator)
+					$line = $field->joinChoices($value);
+				} elseif (is_array($value)) {
+					// the parts of one value (e.g. year, month, day)
+					if ($field->explode_save_direction == 'reverse') {
+						$value = array_reverse($value);
+					}
+					$line = '';
+					foreach ($value as $part) {
+						$line .= $part . $field->explode_char;
+					}
+					$line = trim($line, $field->explode_char);
+				} else {
+					$line = $value;
+				}
 
-			//the lines the person removed from the form: status 0
-			CollaborativeField::where([
-				['user_id', '=', $user_id],
-				['specimen_id', '=', $specimen_id],
-				['field_id', '=', $field_id]
-			])->whereNotIn('position', $fields_position_submited)->update(['status' => 0]);
+				//doubt/deducted are posted keyed by the same position index as the field's own
+				//value (see show.blade.php), so each line's flags line up with that line.
+				$answers[$field_id][] = [
+					'value' => (string) $line,
+					'doubt' => $request->input("doubt.$field_id.$key", 0),
+					'deducted' => $request->input("deducted.$field_id.$key", 0),
+				];
+			}
 		}
 
 		$this_specimen_id = $specimen_id;
 
-		$this->afterSubmission($this_specimen_id, $user_id);
+		$comparison = app(Submissions::class)->store($project, $this_specimen_id, $answers, $user_id, $points, $displayed_at);
 
 		//pick where to send the user next.
 		// single mode: finish the outstanding fields of the current specimen first
@@ -407,10 +351,10 @@ class SpecimensController extends Controller
 		//land the user on the correct field via show() (bare specimen URL)
 		$fieldtosubmit = '';
 
-		if ($different_values_message > 0) {
+		if (!empty($comparison['different'])) {
 			$next_form = URL('/projects/' . $project_id . '/' . $specimen_id . '/' . $fieldtosubmit);
 
-			return redirect()->back()->with('equal_values', $equal_values)->with('different_values', $different_values)->with('next_form', $next_form)->with('success', 'successfully submitted')->with('submitted_values', $submitted_values);
+			return redirect()->back()->with('equal_values', $comparison['equal'])->with('different_values', $comparison['different'])->with('next_form', $next_form)->with('success', 'successfully submitted')->with('submitted_values', $comparison['submitted']);
 		} else {
 
 			if ($specimen_id != '') {
@@ -478,17 +422,9 @@ class SpecimensController extends Controller
 		$row->project_id = $own->project_id ?? ($data['project_id'] ?? null);
 		$row->save();
 
-		$this->afterSubmission($data['specimen_id'], $user_id);
+		app(Submissions::class)->after($data['specimen_id'], $user_id);
 
 		return response()->json(['ok' => true]);
-	}
-
-	/** What follows every submission: validate what now has enough agreement, then refresh the figures it changes. */
-	private function afterSubmission($specimen_id, $user_id): void
-	{
-		app(AutoValidation::class)->forSpecimen($specimen_id);
-		app(ProjectStats::class)->update(app(ProjectStats::class)->projectsOfSpecimen($specimen_id));
-		app(UserCounts::class)->recount($user_id);
 	}
 
 	public

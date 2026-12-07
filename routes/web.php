@@ -46,6 +46,12 @@ Route::put('/profile/password', [App\Http\Controllers\ProfileController::class, 
 Route::post('/profile/avatar', [App\Http\Controllers\ProfileController::class, 'updateAvatar']);
 Route::delete('/profile/avatar', [App\Http\Controllers\ProfileController::class, 'removeAvatar']);
 Route::delete('/profile', [App\Http\Controllers\ProfileController::class, 'destroy']);
+Route::delete('/profile/api-keys/{id}', [App\Http\Controllers\ApiKeysController::class, 'destroyOwn']);
+Route::middleware('can:manage-api-keys')->group(function () {
+    Route::get('/api-keys', [App\Http\Controllers\ApiKeysController::class, 'index']);
+    Route::post('/api-keys', [App\Http\Controllers\ApiKeysController::class, 'store']);
+    Route::delete('/api-keys/{id}', [App\Http\Controllers\ApiKeysController::class, 'destroy']);
+});
 
 Route::get('/dashboard', [App\Http\Controllers\UsersController::class, 'dashboard']);
 Route::get('/dashboard/csv', [App\Http\Controllers\UsersController::class, 'my_submissions_csv']);

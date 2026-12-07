@@ -19,6 +19,7 @@ class HelpController extends Controller
     private const PAGES = [
         'transcribing' => ['transcribing.md', [], 'Transcribing'],
         'administration' => ['administration.md', ['root', 'admin', 'project_manager'], 'Administration'],
+        'api' => ['api.md', ['root', 'admin', 'project_manager'], 'API'],
         'configuration' => ['configuration.md', ['root', 'admin'], 'Configuration'],
     ];
 
@@ -69,7 +70,7 @@ class HelpController extends Controller
         $markdown = (string) file_get_contents(base_path('docs/' . $file));
 
         // links between guides become links between help pages; links to what is not inside the application become plain text
-        $markdown = preg_replace('/\]\((transcribing|administration|configuration)\.md(#[^)]*)?\)/', '](' . url('help') . '/$1$2)', $markdown);
+        $markdown = preg_replace('/\]\((transcribing|administration|api|configuration)\.md(#[^)]*)?\)/', '](' . url('help') . '/$1$2)', $markdown);
         $markdown = preg_replace('/\[([^\]]+)\]\((?:installation\.md|development\.md|\.\.\/CHANGELOG\.md)(?:#[^)]*)?\)/', '$1', $markdown);
 
         $environment = new Environment([
