@@ -210,6 +210,40 @@ class ApiTranscriptionTest extends TestCase
         $this->submit('A1', [['id' => $this->locality->id, 'lines' => [['value' => 'x']]]])->assertStatus(404);
     }
 
+    /** docs/openapi.json is written by hand: every route is in it, and the answers have the keys it lists. */
+    public function test_the_openapi_description_matches_the_api(): void
+    {
+        $spec = $this->getJson('/api/v1/openapi.json')->assertOk()->assertJsonPath('servers.0.url', url('api/v1'))->json();
+        $this->get('/api-docs')->assertOk()->assertSee('openapi.json');
+
+        $routes = collect(\Illuminate\Support\Facades\Route::getRoutes())
+            ->filter(fn ($r) => str_starts_with($r->uri(), 'api/v1/') && $r->uri() !== 'api/v1/openapi.json')
+            ->map(fn ($r) => strtolower($r->methods()[0]) . ' ' . substr($r->uri(), strlen('api/v1')))->sort()->values()->all();
+        $described = collect($spec['paths'])
+            ->flatMap(fn ($operations, $path) => array_map(fn ($method) => "$method $path", array_keys($operations)))->sort()->values()->all();
+        $this->assertSame($routes, $described);
+
+        // every reference points at something
+        preg_match_all('~"#\\\\?/([^"]+)"~', json_encode($spec), $references);
+        foreach ($references[1] as $reference) {
+            $this->assertNotNull(data_get($spec, str_replace(['\\/', '/'], '.', $reference)), $reference);
+        }
+        $this->assertNotEmpty($references[1]);
+
+        $keys = function (string $schema, array $answer) use ($spec) {
+            $this->assertEqualsCanonicalizing(array_keys($spec['components']['schemas'][$schema]['properties']), array_keys($answer), $schema);
+        };
+        $this->as($this->user());
+        $url = "/api/v1/projects/{$this->project->id}";
+        $keys('Me', $this->getJson('/api/v1/me')->json());
+        $keys('Project', $this->getJson('/api/v1/projects')->json('projects.0'));
+        $keys('ProjectWithFields', $this->getJson($url)->json());
+        $next = $this->getJson("$url/next")->json();
+        $keys('Next', $next);
+        $keys('Field', $next['fields'][0]);
+        $keys('Saved', $this->submit('A1', [['id' => $this->locality->id, 'lines' => [['value' => 'x']]]])->json());
+    }
+
     public function test_the_user_progresses_like_anybody_else(): void
     {
         UserCategory::where('id', 5)->update(['validations_required' => 1]);

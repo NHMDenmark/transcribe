@@ -9,6 +9,7 @@ All notable changes to this project are documented here.
 ### Added
 - **An API for transcribing with a program** (for example an AI agent that reads the label images): list the projects, get the next specimen and its fields, submit values, or skip. The program acts as a user, with that user's level, points, progression and validation. See [the API guide](docs/api.md).
 - **API keys**: made on `/api-keys` (key button on a project) by administrators, for any account, and by project managers, for ordinary users and themselves on their own projects. Shown once, revocable there and in the owner's profile.
+- **OpenAPI description of the API**: Swagger UI on `/api-docs`, the file on `/api/v1/openapi.json`.
 
 ### Upgrading from 1.2.0
 No database migration is needed. `php artisan optimize:clear` after `git pull`.

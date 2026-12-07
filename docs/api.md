@@ -6,6 +6,8 @@ A program, for example an AI agent that reads label images, can do what a person
 
 Give each program an account of its own, so that its work (and how often it is accepted or rejected) can be told apart from people's.
 
+**Reference.** Every request and answer is also described in OpenAPI form: `/api-docs` on your platform shows it in Swagger UI, where requests can be tried with a key (they are real: a submission is saved), and `/api/v1/openapi.json` is the file for tools that read it. Neither needs a key to be read.
+
 ## Keys
 
 Open a project and press the **key** button (or go to `/api-keys`), name the key, choose the user it acts as and the projects it works on, and press **Create key**. The key is shown **once**: copy it then.

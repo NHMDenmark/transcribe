@@ -1,0 +1,276 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Transcription API",
+    "version": "1",
+    "description": "What a person does at the transcription form, for a program using a user's API key: see the projects, get the next specimen that needs it, submit values, or skip. Everything submitted is that user's, and goes through the normal validation.\n\nCreate a key on the API keys page of the platform, then press **Authorize** and paste it. **Requests sent from this page are real**: a submission is saved in the name of the key's user.\n\nEach user may make 60 requests a minute."
+  },
+  "servers": [{ "url": "/api/v1" }],
+  "security": [{ "apiKey": [] }],
+  "paths": {
+    "/me": {
+      "get": {
+        "operationId": "getMe",
+        "summary": "The user of the key",
+        "responses": {
+          "200": { "description": "Name, level, points, counts and the key's projects.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Me" } } } },
+          "401": { "$ref": "#/components/responses/NoKey" },
+          "429": { "$ref": "#/components/responses/TooMany" }
+        }
+      }
+    },
+    "/projects": {
+      "get": {
+        "operationId": "listProjects",
+        "summary": "The projects this key works on",
+        "responses": {
+          "200": {
+            "description": "The projects.",
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "projects": { "type": "array", "items": { "$ref": "#/components/schemas/Project" } } } } } }
+          },
+          "401": { "$ref": "#/components/responses/NoKey" },
+          "429": { "$ref": "#/components/responses/TooMany" }
+        }
+      }
+    },
+    "/projects/{project}": {
+      "get": {
+        "operationId": "getProject",
+        "summary": "One project, with the fields this user may answer",
+        "parameters": [{ "$ref": "#/components/parameters/project" }, { "$ref": "#/components/parameters/lang" }],
+        "responses": {
+          "200": { "description": "The project and its fields.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProjectWithFields" } } } },
+          "401": { "$ref": "#/components/responses/NoKey" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/TooMany" }
+        }
+      }
+    },
+    "/projects/{project}/next": {
+      "get": {
+        "operationId": "getNextSpecimen",
+        "summary": "The next specimen that needs this user, and the fields still to answer",
+        "parameters": [
+          { "$ref": "#/components/parameters/project" },
+          { "$ref": "#/components/parameters/lang" },
+          { "name": "fields", "in": "query", "required": false, "description": "Only these field ids, separated by commas.", "schema": { "type": "string" }, "example": "5,9" }
+        ],
+        "responses": {
+          "200": { "description": "The specimen, or `specimen: null` when there is nothing left to do.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Next" } } } },
+          "401": { "$ref": "#/components/responses/NoKey" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/TooMany" }
+        }
+      }
+    },
+    "/projects/{project}/specimens/{specimen}/submissions": {
+      "post": {
+        "operationId": "submitValues",
+        "summary": "Submit values",
+        "description": "Submitting a field again replaces the earlier answer. If anything in the request is wrong, nothing is saved. `n.a.` (the label has no such information) and `indecipherable` (it cannot be read) are valid answers for any field.",
+        "parameters": [{ "$ref": "#/components/parameters/project" }, { "$ref": "#/components/parameters/specimen" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Submission" },
+              "example": {
+                "fields": [
+                  { "id": 5, "lines": [{ "value": "Boserup, Sjælland", "doubt": true }] },
+                  { "id": 7, "lines": [{ "parts": { "Year": "1898", "Month": "06", "Day": "12" } }] }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Saved.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Saved" } } } },
+          "401": { "$ref": "#/components/responses/NoKey" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/Invalid" },
+          "429": { "$ref": "#/components/responses/TooMany" }
+        }
+      }
+    },
+    "/projects/{project}/specimens/{specimen}/skip": {
+      "post": {
+        "operationId": "skipFields",
+        "summary": "Leave fields unanswered",
+        "description": "Skipped fields are not offered to this user again for 24 hours. Without a body, every field of the specimen is skipped.",
+        "parameters": [{ "$ref": "#/components/parameters/project" }, { "$ref": "#/components/parameters/specimen" }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "properties": { "fields": { "type": "array", "items": { "type": "integer" } } } },
+              "example": { "fields": [5] }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "The field ids that were skipped.", "content": { "application/json": { "schema": { "type": "object", "properties": { "skipped": { "type": "array", "items": { "type": "integer" } } } } } } },
+          "401": { "$ref": "#/components/responses/NoKey" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/Invalid" },
+          "429": { "$ref": "#/components/responses/TooMany" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": { "type": "http", "scheme": "bearer", "description": "An API key made on the platform." }
+    },
+    "parameters": {
+      "project": { "name": "project", "in": "path", "required": true, "description": "Project id.", "schema": { "type": "integer" } },
+      "specimen": { "name": "specimen", "in": "path", "required": true, "description": "Specimen id, as `next` returns it (URL-encoded).", "schema": { "type": "string" } },
+      "lang": { "name": "lang", "in": "query", "required": false, "description": "Language of the questions, instructions and option labels. Values do not change.", "schema": { "type": "string", "default": "en" } }
+    },
+    "responses": {
+      "NoKey": { "description": "No valid API key.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+      "NotFound": { "description": "No such project or specimen for this key and user.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+      "Invalid": {
+        "description": "Nothing was saved; each problem is named.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "message": { "type": "string" },
+                "errors": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } }
+              }
+            }
+          }
+        }
+      },
+      "TooMany": {
+        "description": "Too many requests; wait the seconds in `Retry-After`.",
+        "headers": { "Retry-After": { "schema": { "type": "integer" } } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } }
+      }
+    },
+    "schemas": {
+      "Message": { "type": "object", "properties": { "message": { "type": "string" } } },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "level": { "type": "string", "nullable": true },
+          "points": { "type": "integer", "description": "The weight of this user's answers in validation." },
+          "submissions": { "type": "object", "properties": { "pending": { "type": "integer" }, "validated": { "type": "integer" }, "rejected": { "type": "integer" } } },
+          "key": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "projects": { "description": "Project ids, or the word \"all\".", "oneOf": [{ "type": "array", "items": { "type": "integer" } }, { "type": "string", "enum": ["all"] }] }
+            }
+          }
+        }
+      },
+      "Project": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "specimens": { "type": "integer" },
+          "completed_percent": { "type": "number" }
+        }
+      },
+      "ProjectWithFields": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "specimens": { "type": "integer" },
+          "completed_percent": { "type": "number" },
+          "fields": { "type": "array", "items": { "$ref": "#/components/schemas/Field" } }
+        }
+      },
+      "Field": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "label": { "type": "string", "nullable": true },
+          "question": { "type": "string", "nullable": true },
+          "instructions": { "type": "string", "nullable": true },
+          "help": { "type": "string", "nullable": true },
+          "help_image": { "type": "string", "nullable": true, "description": "Address of an example image." },
+          "type": { "type": "string", "description": "text, date, select, radio, checkboxes, …" },
+          "several_lines": { "type": "boolean" },
+          "parts": { "type": "array", "nullable": true, "items": { "type": "string" }, "description": "Answer with `parts`, named like this." },
+          "options": { "type": "array", "nullable": true, "items": { "type": "object", "properties": { "value": { "type": "string" }, "label": { "type": "string" } } }, "description": "Answer with one of these values." },
+          "several_options_per_line": { "type": "boolean", "description": "Answer with `values`, a list of options." },
+          "suggestions": { "type": "array", "nullable": true, "items": { "type": "string" } },
+          "format": { "type": "string", "nullable": true, "description": "YYYY-MM-DD for some date fields." },
+          "allows_doubt": { "type": "boolean" },
+          "allows_deducted": { "type": "boolean" }
+        }
+      },
+      "Next": {
+        "type": "object",
+        "properties": {
+          "specimen": {
+            "type": "object",
+            "nullable": true,
+            "properties": { "id": { "type": "string" }, "images": { "type": "array", "items": { "type": "string" } } }
+          },
+          "fields": { "type": "array", "items": { "$ref": "#/components/schemas/Field" } }
+        }
+      },
+      "Submission": {
+        "type": "object",
+        "required": ["fields"],
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "lines"],
+              "properties": {
+                "id": { "type": "integer", "description": "Field id." },
+                "lines": {
+                  "type": "array",
+                  "description": "One line, or several when the field has `several_lines`, in the order of the label.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "value": { "type": "string" },
+                      "parts": { "type": "object", "additionalProperties": { "type": "string" } },
+                      "values": { "type": "array", "items": { "type": "string" } },
+                      "doubt": { "type": "boolean" },
+                      "deducted": { "type": "boolean" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Saved": {
+        "type": "object",
+        "properties": {
+          "saved": { "type": "array", "items": { "type": "integer" } },
+          "validated": {
+            "type": "array",
+            "items": { "type": "object", "properties": { "field_id": { "type": "integer" }, "line": { "type": "integer" }, "value": { "type": "string" } } }
+          },
+          "differences": {
+            "type": "array",
+            "description": "Where other users' pending answers differ, as the form shows after submitting.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field_id": { "type": "integer" },
+                "line": { "type": "integer" },
+                "yours": { "type": "string" },
+                "others": { "type": "array", "items": { "type": "object", "properties": { "value": { "type": "string" }, "users": { "type": "integer" } } } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

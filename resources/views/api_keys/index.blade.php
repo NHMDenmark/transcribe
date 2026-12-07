@@ -6,6 +6,7 @@
     <p class="text-muted">
         {!! get_dialogs('A key lets a program (for example an AI agent) transcribe as a user: the same level, points, progression and validation. Whoever holds the key submits in that user\'s name.', $active_language) !!}
         <a href="{{ url('help/api') }}" target="_blank" rel="noopener">{!! get_dialogs('Read more', $active_language) !!}</a>
+        · <a href="{{ url('api-docs') }}" target="_blank" rel="noopener">Swagger</a>
     </p>
 
     @if(session('new_api_key'))

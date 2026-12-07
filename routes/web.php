@@ -153,5 +153,8 @@ Route::post('/conflicts/{id}/keep', [App\Http\Controllers\ConflictsController::c
 // Pages of the navigation tree: only reached by addresses nothing above answers.
 Route::fallback([App\Http\Controllers\ContentController::class, 'show']);
 
+// Swagger UI for the API (the requests it sends need a key)
+Route::get('/api-docs', [App\Http\Controllers\ApiDocsController::class, 'page']);
+
 // the guides of docs/ inside the application: each person sees the ones meant for their role
 Route::get('/help/{page?}', [App\Http\Controllers\HelpController::class, 'show']);
