@@ -9,7 +9,6 @@ use App\Models\Specimen;
 use App\Models\UserCategory;
 use App\Models\ValidatedField;
 use App\Services\ApiAnswers;
-use App\Services\ApiKeys;
 use App\Services\FieldDescription;
 use App\Services\NextPick;
 use App\Services\Submissions;
@@ -26,7 +25,7 @@ class TranscriptionController extends Controller
     /** How long a skipped field is not offered again (at the form: the browser session). */
     private const SKIP_HOURS = 24;
 
-    public function me(Request $request, ApiKeys $keys)
+    public function me(Request $request)
     {
         $user = $request->user();
 
@@ -35,17 +34,14 @@ class TranscriptionController extends Controller
             'level' => $user->user_categories->category ?? null,
             'points' => $this->points($user),
             'submissions' => ['pending' => (int) $user->submitted, 'validated' => (int) $user->validated, 'rejected' => (int) $user->rejected],
-            'key' => ['name' => $user->currentAccessToken()->name, 'projects' => $keys->projectIds($user->currentAccessToken()) ?? 'all'],
+            'key' => ['name' => $user->currentAccessToken()->name],
         ];
     }
 
-    public function projects(Request $request, ApiKeys $keys)
+    public function projects(Request $request)
     {
-        $ids = $keys->projectIds($request->user()->currentAccessToken());
-
         return [
             'projects' => Project::visibleTo($request->user())
-                ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))
                 ->orderBy('id')->get()
                 ->map(fn (Project $project) => $this->summary($project))
                 ->all(),
@@ -138,11 +134,11 @@ class TranscriptionController extends Controller
         return ['skipped' => array_values($fields)];
     }
 
-    /** A project the user may see and the key was made for; anything else does not exist for this key. */
+    /** A project the user may see; anything else does not exist for this user. */
     private function find(Request $request, $id): Project
     {
         $project = Project::visibleTo($request->user())->find($id);
-        abort_unless($project && app(ApiKeys::class)->covers($request->user()->currentAccessToken(), (int) $project->id), 404, 'No such project for this key.');
+        abort_unless($project !== null, 404, 'No such project.');
 
         return $project;
     }

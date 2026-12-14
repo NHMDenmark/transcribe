@@ -8,6 +8,10 @@
         <a href="{{ url('help/api') }}" target="_blank" rel="noopener">{!! get_dialogs('Read more', $active_language) !!}</a>
         · <a href="{{ url('api-docs') }}" target="_blank" rel="noopener">Swagger</a>
     </p>
+    <p class="text-muted">
+        {!! get_dialogs('A key sees and does what its user can. To give a program an account of its own, add the user first.', $active_language) !!}
+        <a href="{{ url('users') }}">{!! get_dialogs('Users', $active_language) !!}</a>
+    </p>
 
     @if(session('new_api_key'))
     <div class="alert alert-warning">
@@ -36,22 +40,6 @@
                         </select>
                     </div>
                 </div>
-                <fieldset class="mb-3">
-                    <legend class="form-label fs-6">{!! get_dialogs('Projects the key works on', $active_language) !!}</legend>
-                    @if(auth()->user()->isAdmin())
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="every_project" name="every_project" value="1">
-                        <label class="form-check-label" for="every_project">{!! get_dialogs('Every project, also future ones', $active_language) !!}</label>
-                    </div>
-                    @endif
-                    @foreach($projects as $project)
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="key_project_{{ $project->id }}" name="projects[]" value="{{ $project->id }}" {{ in_array($project->id, old('projects', [$chosen_project])) ? 'checked' : '' }}>
-                        <label class="form-check-label" for="key_project_{{ $project->id }}">{{ $project->name }}</label>
-                    </div>
-                    @endforeach
-                    @error('projects')<div class="text-danger small">{{ $message }}</div>@enderror
-                </fieldset>
                 <button type="submit" class="btn btn-primary">{!! get_dialogs('Create key', $active_language) !!}</button>
             </form>
         </div>
@@ -63,7 +51,6 @@
                 <tr>
                     <th>{!! get_dialogs('Name of the key', $active_language) !!}</th>
                     <th>{!! get_dialogs('User', $active_language) !!}</th>
-                    <th>{!! get_dialogs('Projects', $active_language) !!}</th>
                     <th>{!! get_dialogs('Created', $active_language) !!}</th>
                     <th>{!! get_dialogs('Last used', $active_language) !!}</th>
                     <th></th>
@@ -74,13 +61,6 @@
                 <tr>
                     <td>{{ $key->name }}</td>
                     <td>{{ $key->tokenable->name ?? '' }}</td>
-                    <td>
-                        @if($service->projectIds($key) === null)
-                        {!! get_dialogs('Every project, also future ones', $active_language) !!}
-                        @else
-                        {{ collect($service->projectIds($key))->map(fn($id) => $project_names[$id] ?? "#$id")->implode(', ') }}
-                        @endif
-                    </td>
                     <td>{{ $key->created_at?->format('Y-m-d') }}</td>
                     <td>{{ $key->last_used_at?->format('Y-m-d H:i') ?? '—' }}</td>
                     <td class="text-end">
@@ -92,7 +72,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="6" class="text-muted">{!! get_dialogs('No keys yet.', $active_language) !!}</td></tr>
+                <tr><td colspan="5" class="text-muted">{!! get_dialogs('No keys yet.', $active_language) !!}</td></tr>
                 @endforelse
             </tbody>
         </table>

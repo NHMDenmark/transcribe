@@ -74,11 +74,11 @@ class ApiTranscriptionTest extends TestCase
     }
 
     /** Sends the next requests with a key of this user. */
-    private function as(User $user, ?array $projects = null): self
+    private function as(User $user): self
     {
         $this->app['auth']->forgetGuards();
 
-        return $this->withToken(app(ApiKeys::class)->create($user, 'agent', $projects));
+        return $this->withToken(app(ApiKeys::class)->create($user, 'agent'));
     }
 
     private function submit(string $specimen, array $fields): TestResponse
@@ -199,15 +199,6 @@ class ApiTranscriptionTest extends TestCase
         $next = $this->as($this->user())->getJson("/api/v1/projects/{$this->project->id}/next?fields={$this->sex->id}")->assertOk();
 
         $this->assertSame([$this->sex->id], array_column($next->json('fields'), 'id'));
-    }
-
-    public function test_a_key_works_only_on_its_projects(): void
-    {
-        $other = $this->project('Beetles');
-
-        $this->as($this->user(), [$other->id])->getJson('/api/v1/projects')->assertJsonCount(1, 'projects')->assertJsonPath('projects.0.name', 'Beetles');
-        $this->getJson("/api/v1/projects/{$this->project->id}/next")->assertStatus(404);
-        $this->submit('A1', [['id' => $this->locality->id, 'lines' => [['value' => 'x']]]])->assertStatus(404);
     }
 
     /** docs/openapi.json is written by hand: every route is in it, and the answers have the keys it lists. */

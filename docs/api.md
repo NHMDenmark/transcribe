@@ -10,14 +10,11 @@ Give each program an account of its own, so that its work (and how often it is a
 
 ## Keys
 
-Open a project and press the **key** button (or go to `/api-keys`), name the key, choose the user it acts as and the projects it works on, and press **Create key**. The key is shown **once**: copy it then.
+Only administrators make keys. Go to **Admin → API keys** (`/api-keys`), name the key, choose the user it acts as and press **Create key**. The key is shown **once**: copy it then.
 
-| Who | May make keys for | On which projects |
-|---|---|---|
-| Root, administrators | any account (a root account only by root) | any, or every project including future ones |
-| Project managers | ordinary users, and themselves | the projects they manage |
+A key sees and does what its user can, in every project that user may work on. For a program, add a user of its own first (**Admin → Users**); such an account has no password, so nobody signs in with it, and it starts at the level chosen there.
 
-A key lets its holder submit in that user's name. Revoke it on the same page; users see and revoke the keys made for their account in their **profile**. Deleting an account removes its keys.
+A key lets its holder submit in that user's name. A root account's key is made only by root. Revoke keys on the same page; users see and revoke the keys made for their account in their **profile**. Deleting an account removes its keys.
 
 ## Requests
 
@@ -31,7 +28,7 @@ Answers are JSON. Each user may make 60 requests a minute; beyond that the answe
 
 | Request | What it does |
 |---|---|
-| `GET /me` | The user of the key, level, points, counts, and the projects the key works on. |
+| `GET /me` | The user of the key, level, points and counts. |
 | `GET /projects` | The projects. |
 | `GET /projects/{id}` | One project, with the fields this user may answer. |
 | `GET /projects/{id}/next` | The next specimen that needs this user, and the fields still to answer. |

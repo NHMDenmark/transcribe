@@ -149,6 +149,10 @@
                                 </li>
                                 <li class="nav-item"><a class="dropdown-item" href="{{ url('user_categories') }}">{!! get_dialogs('User categories', $active_language) !!}</a>
                                 </li>
+                                @can('manage-api-keys')
+                                <li class="nav-item"><a class="dropdown-item" href="{{ url('api-keys') }}">{!! get_dialogs('API keys', $active_language) !!}</a>
+                                </li>
+                                @endcan
                                 @endcan
 
                                 @canany(['manage-languages', 'manage-settings', 'manage-access'])

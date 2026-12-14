@@ -3,7 +3,7 @@
   "info": {
     "title": "Transcription API",
     "version": "1",
-    "description": "What a person does at the transcription form, for a program using a user's API key: see the projects, get the next specimen that needs it, submit values, or skip. Everything submitted is that user's, and goes through the normal validation.\n\nCreate a key on the API keys page of the platform, then press **Authorize** and paste it. **Requests sent from this page are real**: a submission is saved in the name of the key's user.\n\nEach user may make 60 requests a minute."
+    "description": "What a person does at the transcription form, for a program using a user's API key: see the projects, get the next specimen that needs it, submit values, or skip. Everything submitted is that user's, and goes through the normal validation.\n\nAn administrator creates a key on the API keys page of the platform; press **Authorize** and paste it. **Requests sent from this page are real**: a submission is saved in the name of the key's user.\n\nEach user may make 60 requests a minute."
   },
   "servers": [{ "url": "/api/v1" }],
   "security": [{ "apiKey": [] }],
@@ -13,7 +13,7 @@
         "operationId": "getMe",
         "summary": "The user of the key",
         "responses": {
-          "200": { "description": "Name, level, points, counts and the key's projects.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Me" } } } },
+          "200": { "description": "Name, level, points, counts and the name of the key.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Me" } } } },
           "401": { "$ref": "#/components/responses/NoKey" },
           "429": { "$ref": "#/components/responses/TooMany" }
         }
@@ -22,7 +22,7 @@
     "/projects": {
       "get": {
         "operationId": "listProjects",
-        "summary": "The projects this key works on",
+        "summary": "The projects",
         "responses": {
           "200": {
             "description": "The projects.",
@@ -128,7 +128,7 @@
     },
     "responses": {
       "NoKey": { "description": "No valid API key.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
-      "NotFound": { "description": "No such project or specimen for this key and user.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+      "NotFound": { "description": "No such project or specimen for this user.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
       "Invalid": {
         "description": "Nothing was saved; each problem is named.",
         "content": {
@@ -158,13 +158,7 @@
           "level": { "type": "string", "nullable": true },
           "points": { "type": "integer", "description": "The weight of this user's answers in validation." },
           "submissions": { "type": "object", "properties": { "pending": { "type": "integer" }, "validated": { "type": "integer" }, "rejected": { "type": "integer" } } },
-          "key": {
-            "type": "object",
-            "properties": {
-              "name": { "type": "string" },
-              "projects": { "description": "Project ids, or the word \"all\".", "oneOf": [{ "type": "array", "items": { "type": "integer" } }, { "type": "string", "enum": ["all"] }] }
-            }
-          }
+          "key": { "type": "object", "properties": { "name": { "type": "string" } } }
         }
       },
       "Project": {
