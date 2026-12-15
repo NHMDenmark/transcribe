@@ -52,6 +52,31 @@ class ApiKeysTest extends TestCase
         $this->withToken($plain)->getJson('/api/v1/me')->assertOk()->assertJsonPath('name', 'Label reader')->assertJsonPath('level', 'beginner');
     }
 
+    public function test_rotating_replaces_the_secret_and_nothing_else(): void
+    {
+        $admin = $this->user('admin');
+        $agent = $this->user();
+        $old = app(ApiKeys::class)->create($agent, 'reader');
+        $id = PersonalAccessToken::sole()->id;
+
+        $this->actingAs($agent)->post("/api-keys/$id/rotate")->assertForbidden();
+        $this->actingAs($admin)->post("/api-keys/$id/rotate")->assertRedirect('/api-keys')->assertSessionHas('new_api_key');
+        $new = session('new_api_key');
+        $this->get('/api-keys')->assertOk()->assertSee($new);
+
+        $this->assertSame([$id, 'reader'], [PersonalAccessToken::sole()->id, PersonalAccessToken::sole()->name]);
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+        $this->withToken($old)->getJson('/api/v1/me')->assertStatus(401);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($new)->getJson('/api/v1/me')->assertOk();
+
+        $root = $this->user('root');
+        app(ApiKeys::class)->create($root, 'of-root');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($admin)->post('/api-keys/' . PersonalAccessToken::where('name', 'of-root')->value('id') . '/rotate')->assertForbidden();
+    }
+
     public function test_only_root_gives_or_takes_the_key_of_a_root_account(): void
     {
         $admin = $this->user('admin');

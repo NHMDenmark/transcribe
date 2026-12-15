@@ -63,8 +63,12 @@
                     <td>{{ $key->tokenable->name ?? '' }}</td>
                     <td>{{ $key->created_at?->format('Y-m-d') }}</td>
                     <td>{{ $key->last_used_at?->format('Y-m-d H:i') ?? '—' }}</td>
-                    <td class="text-end">
-                        <form method="post" action="{{ url('/api-keys/' . $key->id) }}" onsubmit="return confirm('{{ get_dialogs_simple('Revoke this key?', $active_language) }}')">
+                    <td class="text-end text-nowrap">
+                        <form method="post" class="d-inline" action="{{ url('/api-keys/' . $key->id . '/rotate') }}" onsubmit="return confirm({{ json_encode(get_dialogs_simple('Replace this key with a new one? The old one stops working at once.', $active_language)) }})">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">{!! get_dialogs('Rotate', $active_language) !!}</button>
+                        </form>
+                        <form method="post" class="d-inline" action="{{ url('/api-keys/' . $key->id) }}" onsubmit="return confirm('{{ get_dialogs_simple('Revoke this key?', $active_language) }}')">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-outline-danger btn-sm">{!! get_dialogs('Revoke', $active_language) !!}</button>

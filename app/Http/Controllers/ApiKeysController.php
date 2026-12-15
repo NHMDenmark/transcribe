@@ -41,6 +41,17 @@ class ApiKeysController extends Controller
             ->with('success', 'API key created');
     }
 
+    /** For a key that was lost or may have leaked: it cannot be shown again, so it gets a new secret. */
+    public function rotate(Request $request, ApiKeys $keys, $id)
+    {
+        $key = PersonalAccessToken::where('tokenable_type', User::class)->findOrFail($id);
+        abort_unless($key->tokenable && $keys->mayCreateFor($request->user(), $key->tokenable), 403);
+
+        return redirect('/api-keys')
+            ->with('new_api_key', $keys->rotate($key))
+            ->with('success', 'API key replaced');
+    }
+
     public function destroy(Request $request, ApiKeys $keys, $id)
     {
         $key = PersonalAccessToken::where('tokenable_type', User::class)->findOrFail($id);

@@ -14,7 +14,7 @@ Only administrators make keys. Go to **Admin → API keys** (`/api-keys`), name 
 
 A key sees and does what its user can, in every project that user may work on. For a program, add a user of its own first (**Admin → Users**); such an account has no password, so nobody signs in with it, and it starts at the level chosen there.
 
-A key lets its holder submit in that user's name. A root account's key is made only by root. Revoke keys on the same page; users see and revoke the keys made for their account in their **profile**. Deleting an account removes its keys.
+A key lets its holder submit in that user's name. A root account's key is made only by root. **Rotate** replaces a key that was lost or may have leaked: the same name and user, a new secret, shown once; the old one stops working at once. Revoke keys on the same page; users see and revoke the keys made for their account in their **profile**. Deleting an account removes its keys.
 
 ## Requests
 

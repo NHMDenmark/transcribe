@@ -8,7 +8,7 @@ All notable changes to this project are documented here.
 
 ### Added
 - **An API for transcribing with a program** (for example an AI agent that reads the label images): list the projects, get the next specimen and its fields, submit values, or skip. The program acts as a user, with that user's level, points, progression and validation. See [the API guide](docs/api.md).
-- **API keys**: made by administrators on **Admin → API keys**, in the name of any user; a key sees and does what that user can. Shown once, revocable there and in the owner's profile.
+- **API keys**: made by administrators on **Admin → API keys**, in the name of any user; a key sees and does what that user can. Shown once; can be replaced (**Rotate**) or revoked there, and revoked in the owner's profile.
 - **OpenAPI description of the API**: Swagger UI on `/api-docs`, the file on `/api/v1/openapi.json`.
 
 ### Upgrading from 1.2.0

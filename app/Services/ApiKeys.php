@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * The keys with which a program uses the API as a user. A key acts as that user in every way: level, points,
@@ -16,6 +17,15 @@ class ApiKeys
     public function create(User $for, string $name): string
     {
         return $for->createToken($name)->plainTextToken;
+    }
+
+    /** A new secret for the same key (name, user): the old one stops working at once. */
+    public function rotate(PersonalAccessToken $key): string
+    {
+        $secret = $key->tokenable->generateTokenString();
+        $key->forceFill(['token' => hash('sha256', $secret), 'last_used_at' => null])->save();
+
+        return $key->getKey() . '|' . $secret;
     }
 
     public function mayCreateFor(User $actor, User $target): bool

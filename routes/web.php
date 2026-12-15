@@ -50,6 +50,7 @@ Route::delete('/profile/api-keys/{id}', [App\Http\Controllers\ApiKeysController:
 Route::middleware('can:manage-api-keys')->group(function () {
     Route::get('/api-keys', [App\Http\Controllers\ApiKeysController::class, 'index']);
     Route::post('/api-keys', [App\Http\Controllers\ApiKeysController::class, 'store']);
+    Route::post('/api-keys/{id}/rotate', [App\Http\Controllers\ApiKeysController::class, 'rotate']);
     Route::delete('/api-keys/{id}', [App\Http\Controllers\ApiKeysController::class, 'destroy']);
 });
 
