@@ -24,6 +24,8 @@ The base address is `https://your-platform/api/v1`. Send the key with every requ
 Authorization: Bearer 12|aBcD…
 ```
 
+`Bearer` is the standard way of sending a key (OAuth 2.0): the word, a space, the key. There are [examples](#examples) below.
+
 Answers are JSON. Each user may make 60 requests a minute; beyond that the answer is `429` with a `Retry-After` header.
 
 | Request | What it does |
@@ -92,27 +94,186 @@ The answer (`201`) says what was saved, what is now validated, and, as the form 
 
 `POST …/skip` with `{"fields": [5]}`, or with an empty body for every field of the specimen. Skipped fields are not offered to this user again for 24 hours.
 
-## A minimal client
+Specimen numbers that contain characters such as spaces must be URL-encoded in the address.
 
-```python
-import requests
+## Examples
 
-api = "https://your-platform/api/v1"
-s = requests.Session()
-s.headers["Authorization"] = "Bearer " + KEY
+In all of them, replace the address with your platform's and the key with yours. Keep a key like a password: whoever has it submits in its user's name.
 
-project = s.get(f"{api}/projects").json()["projects"][0]["id"]
-while True:
-    work = s.get(f"{api}/projects/{project}/next").json()
-    if work["specimen"] is None:
-        break
-    base = f"{api}/projects/{project}/specimens/{work['specimen']['id']}"
-    answers = read_label(work["specimen"]["images"], work["fields"])  # your agent
-    if answers:
-        s.post(f"{base}/submissions", json={"fields": answers}).raise_for_status()
-    unanswered = [f["id"] for f in work["fields"] if f["id"] not in {a["id"] for a in answers}]
-    if unanswered:
-        s.post(f"{base}/skip", json={"fields": unanswered}).raise_for_status()
+### curl
+
+```bash
+API=https://your-platform/api/v1
+KEY='12|your-key'   # quoted: a key contains a "|"
+
+curl -H "Authorization: Bearer $KEY" $API/me
+curl -H "Authorization: Bearer $KEY" $API/projects
+curl -H "Authorization: Bearer $KEY" $API/projects/3/next
+
+curl -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+     -d '{"fields": [{"id": 5, "lines": [{"value": "Boserup"}]}]}' \
+     $API/projects/3/specimens/ENT-000123/submissions
+
+curl -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+     -d '{"fields": [7]}' \
+     $API/projects/3/specimens/ENT-000123/skip
 ```
 
-Specimen numbers that contain characters such as spaces must be URL-encoded in the address.
+The three programs below do the same: work through a project, submit what the agent can read and skip the rest, waiting when there are too many requests. Write your agent where `read_label` is.
+
+### Python
+
+```python
+import time
+from urllib.parse import quote
+
+import requests
+
+API = "https://your-platform/api/v1"
+KEY = "12|your-key"
+
+session = requests.Session()
+session.headers["Authorization"] = f"Bearer {KEY}"
+
+
+def call(method, path, **kwargs):
+    while True:
+        r = session.request(method, API + path, timeout=60, **kwargs)
+        if r.status_code != 429:  # 429: too many requests
+            r.raise_for_status()
+            return r.json()
+        time.sleep(int(r.headers.get("Retry-After", 60)))
+
+
+def read_label(images, fields):
+    """Your agent: return the answers it is sure of, such as [{"id": 5, "lines": [{"value": "Boserup"}]}]."""
+    raise NotImplementedError
+
+
+project = call("GET", "/projects")["projects"][0]["id"]
+while True:
+    work = call("GET", f"/projects/{project}/next")
+    if work["specimen"] is None:
+        break
+    specimen = f"/projects/{project}/specimens/{quote(work['specimen']['id'], safe='')}"
+    answers = read_label(work["specimen"]["images"], work["fields"])
+    if answers:
+        call("POST", specimen + "/submissions", json={"fields": answers})
+    answered = {a["id"] for a in answers}
+    unanswered = [f["id"] for f in work["fields"] if f["id"] not in answered]
+    if unanswered:
+        call("POST", specimen + "/skip", json={"fields": unanswered})
+```
+
+### PHP
+
+```php
+<?php
+
+const API = 'https://your-platform/api/v1';
+const KEY = '12|your-key';
+
+function call(string $method, string $path, ?array $body = null): array
+{
+    while (true) {
+        $wait = 60;
+        $curl = curl_init(API . $path);
+        curl_setopt_array($curl, [
+            CURLOPT_CUSTOMREQUEST => $method,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 60,
+            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . KEY, 'Content-Type: application/json'],
+            CURLOPT_HEADERFUNCTION => function ($curl, $line) use (&$wait) {
+                if (stripos($line, 'Retry-After:') === 0) {
+                    $wait = (int) substr($line, 12);
+                }
+
+                return strlen($line);
+            },
+        ]);
+        if ($body !== null) {
+            curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($body));
+        }
+        $answer = curl_exec($curl);
+        if ($answer === false) {
+            throw new RuntimeException(curl_error($curl));
+        }
+        $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        if ($status === 429) { // too many requests
+            sleep($wait);
+            continue;
+        }
+        if ($status >= 400) {
+            throw new RuntimeException("$status: $answer");
+        }
+
+        return json_decode($answer, true);
+    }
+}
+
+/** Your agent: return the answers it is sure of, such as [['id' => 5, 'lines' => [['value' => 'Boserup']]]]. */
+function read_label(array $images, array $fields): array
+{
+    throw new LogicException('Write your agent here.');
+}
+
+$project = call('GET', '/projects')['projects'][0]['id'];
+while (true) {
+    $work = call('GET', "/projects/$project/next");
+    if ($work['specimen'] === null) {
+        break;
+    }
+    $specimen = "/projects/$project/specimens/" . rawurlencode($work['specimen']['id']);
+    $answers = read_label($work['specimen']['images'], $work['fields']);
+    if ($answers) {
+        call('POST', "$specimen/submissions", ['fields' => $answers]);
+    }
+    $unanswered = array_values(array_diff(array_column($work['fields'], 'id'), array_column($answers, 'id')));
+    if ($unanswered) {
+        call('POST', "$specimen/skip", ['fields' => $unanswered]);
+    }
+}
+```
+
+### JavaScript
+
+Node 18 or newer; save it as `agent.mjs`.
+
+```javascript
+const API = "https://your-platform/api/v1";
+const KEY = "12|your-key";
+
+async function call(path, body) {
+  for (;;) {
+    const r = await fetch(API + path, {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+      body: body && JSON.stringify(body),
+    });
+    if (r.status === 429) { // too many requests
+      const wait = Number(r.headers.get("Retry-After") ?? 60);
+      await new Promise((done) => setTimeout(done, wait * 1000));
+      continue;
+    }
+    if (!r.ok) throw new Error(`${r.status}: ${await r.text()}`);
+    return r.json();
+  }
+}
+
+// Your agent: return the answers it is sure of, such as [{ id: 5, lines: [{ value: "Boserup" }] }].
+async function readLabel(images, fields) {
+  throw new Error("Write your agent here.");
+}
+
+const project = (await call("/projects")).projects[0].id;
+for (;;) {
+  const work = await call(`/projects/${project}/next`);
+  if (work.specimen === null) break;
+  const specimen = `/projects/${project}/specimens/${encodeURIComponent(work.specimen.id)}`;
+  const answers = await readLabel(work.specimen.images, work.fields);
+  if (answers.length) await call(`${specimen}/submissions`, { fields: answers });
+  const answered = new Set(answers.map((a) => a.id));
+  const unanswered = work.fields.map((f) => f.id).filter((id) => !answered.has(id));
+  if (unanswered.length) await call(`${specimen}/skip`, { fields: unanswered });
+}
+```
