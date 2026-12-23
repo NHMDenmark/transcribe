@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ---
 
+## [Unreleased]
+
+### Security
+- The certificate of the Specify server is now verified on every request (it was not, so the login and the session could be intercepted by someone posing as the server). **Before updating, check that your Specify server has a valid certificate**; if it is self-signed or issued by your own institution, set the new `API_CA_BUNDLE` in `.env` ([how](docs/configuration.md#the-certificate-of-the-specify-server)).
+
+---
+
 ## [1.2.0] — 2026-12-04
 
 ### Changed

@@ -31,6 +31,7 @@ It is created from `.env.example`. **Never commit it, never send it by e-mail**:
 | `SESSION_LIFETIME` | Minutes of inactivity before a person is signed out | `120` |
 | `FIELD_VIEW_DEFAULT` | How the transcription form is shown when neither the project nor the person has chosen: `all` (every field of a specimen on one screen) or `single` (one field per screen) | `all` |
 | `API_URL`, `API_USERNAME`, `API_PASSWORD`, `API_COLLECTION` | The connection to Specify 7, if you sync ([below](#the-connection-to-specify-7)); the last is the default collection | |
+| `API_CA_BUNDLE` | Only for a Specify server whose certificate comes from your own institution: the file to trust ([below](#the-certificate-of-the-specify-server)) | |
 | `GOOGLE_*`, `GITHUB_*` | Sign in with those accounts ([below](#sign-in-with-google-or-github)) | |
 | `LOG_LEVEL` | How much is written to `storage/logs/laravel.log`: `error` on a server, `debug` while investigating | `error` |
 
@@ -136,3 +137,13 @@ API_COLLECTION=<the id of the Specify collection it logs in to>
 ```
 
 Specify asks for a collection when a user signs in, so `API_COLLECTION` is the id of the one the platform works in by default (its `id` in the Specify *collection* table). It is only the default: when your projects belong to different collections, set the collection of each project in its form ([how](administration.md#collection-to-sync-into)). Use a dedicated Specify user, not a person's: its permissions are what limits what the platform can change. How fields are mapped to Specify tables, and how a sync is run and checked, is in [administration.md](administration.md#sync-with-specify).
+
+### The certificate of the Specify server
+
+The platform always verifies the certificate of the Specify server, so that the password and the session only go to the real one. A certificate from a public authority (such as Let's Encrypt) needs no setting. If the server uses a certificate that is self-signed or issued by your own institution, put that certificate (or the authority's) in a PEM file on the platform's server and give its full path:
+
+```
+API_CA_BUNDLE=/etc/ssl/certs/specify.pem
+```
+
+The file replaces the usual list of authorities for the requests to Specify. The name in the certificate must still be the one in `API_URL`. When the verification fails nothing is sent: the sync stops before the first record, and `storage/logs/laravel.log` says *Could not reach the collection database to log in*, with the reason.
