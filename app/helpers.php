@@ -451,12 +451,11 @@ function API_login($collection = null)
 
     $csrftoken = $cookiearray['csrftoken'] ?? null;
 
+    // nothing of the answer itself goes to the log: its headers carry the cookies of the session
     if (!$csrftoken) {
-    Log::error('CSRF token missing from Specify response', [
-        'header' => $header,
-        'cookiearray' => $cookiearray,
-        'specify7URL' => $specify7URL ?? null,
-        'loginURL' => $loginURL ?? null,
+        Log::error('CSRF token missing from Specify response', [
+            'http' => curl_getinfo($ch, CURLINFO_HTTP_CODE),
+            'loginURL' => $loginURL,
         ]);
 
         return false;
@@ -481,7 +480,7 @@ function API_login($collection = null)
     curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "PUT");
     curl_setopt($ch, CURLOPT_POSTFIELDS, $postinfo);
 
-    $html = curl_exec($ch);
+    curl_exec($ch);
     if (curl_errno($ch)) {
         Log::warning('Could not reach the collection database to log in', ['error' => curl_error($ch)]);
     }
@@ -517,7 +516,7 @@ function API_login($collection = null)
 
     $response_data = json_decode($response, true);
     if (!isset($response_data['name'])) {
-        Log::warning('Login to the collection database failed', ['collection' => $collection, 'response' => mb_substr((string) $html, 0, 300)]);
+        Log::warning('Login to the collection database failed', ['collection' => $collection, 'http' => $loginCode]);
 
         return false;
     } else {
