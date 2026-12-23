@@ -11,6 +11,9 @@ All notable changes to this project are documented here.
 - **API keys**: made by administrators on **Admin → API keys**, in the name of any user; a key sees and does what that user can. Shown once; can be replaced (**Rotate**) or revoked there, and revoked in the owner's profile.
 - **OpenAPI description of the API**: Swagger UI on `/api-docs`, the file on `/api/v1/openapi.json`.
 
+### Security
+- The certificate of the Specify server is now verified on every request (it was not, so the login and the session could be intercepted by someone posing as the server). **Before updating, check that your Specify server has a valid certificate**; if it is self-signed or issued by your own institution, set the new `API_CA_BUNDLE` in `.env` ([how](docs/configuration.md#the-certificate-of-the-specify-server)).
+
 ### Upgrading from 1.2.0
 No database migration is needed. `php artisan optimize:clear` after `git pull`.
 

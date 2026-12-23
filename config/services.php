@@ -36,6 +36,7 @@ return [
         'username' => env('API_USERNAME'),
         'password' => env('API_PASSWORD'),
         'collection' => env('API_COLLECTION'),   // id of the collection the account logs in to
+        'ca_bundle' => env('API_CA_BUNDLE'),     // certificate file to trust, for a server with its own certificate
     ],
 
     'google' => [

@@ -165,7 +165,7 @@ class SpecifySync
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_COOKIEFILE, $cookie_file);
             curl_setopt($ch, CURLOPT_COOKIEJAR, $cookie_file);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            specify_curl_tls($ch);
             curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
             $response_raw = curl_exec($ch);
             curl_close($ch);
@@ -599,7 +599,7 @@ class SpecifySync
             curl_setopt($ch, CURLOPT_COOKIEFILE, $cookie_file);
             curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge($headers, ['Content-Type: application/json']));
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            specify_curl_tls($ch);
             $put_output = curl_exec($ch);
             $put_code   = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
@@ -655,7 +655,7 @@ class SpecifySync
             $ch             = curl_init($nextSearch);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_COOKIEFILE, $cookie_file);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            specify_curl_tls($ch);
             curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
             $nextRaw        = curl_exec($ch);
             curl_close($ch);
@@ -1302,7 +1302,7 @@ class SpecifySync
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_COOKIEFILE, $cookie_file);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        specify_curl_tls($ch);
         if ($payload) {
             curl_setopt($ch, CURLOPT_POST, true);
             curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);

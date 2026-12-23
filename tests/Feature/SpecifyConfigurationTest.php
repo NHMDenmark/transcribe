@@ -25,7 +25,23 @@ class SpecifyConfigurationTest extends TestCase
 
     public function test_the_connection_settings_are_in_the_configuration(): void
     {
-        $this->assertSame(['url', 'username', 'password', 'collection'], array_keys(config('services.specify')));
+        $this->assertSame(['url', 'username', 'password', 'collection', 'ca_bundle'], array_keys(config('services.specify')));
+    }
+
+    /** Every request to Specify verifies the server's certificate: none may switch that off, or forget to say it. */
+    public function test_every_request_verifies_the_certificate(): void
+    {
+        $requests = 0;
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path(), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $code = (string) file_get_contents($file->getPathname());
+            $this->assertDoesNotMatchRegularExpression('/SSL_VERIFY(PEER|HOST)\s*,\s*(false|0)\b/i', $code, $file->getPathname());
+
+            $here = preg_match_all('/\bcurl_init\(/', $code);
+            $this->assertSame($here, preg_match_all('/\bspecify_curl_tls\(\$ch\)/', $code), $file->getPathname());
+            $requests += $here;
+        }
+
+        $this->assertGreaterThan(0, $requests);
     }
 
     public function test_without_an_address_the_schema_lookup_is_empty_and_reaches_nothing(): void
@@ -39,7 +55,7 @@ class SpecifyConfigurationTest extends TestCase
     {
         $example = (string) file_get_contents(base_path('.env.example'));
 
-        foreach (['API_URL=', 'API_USERNAME=', 'API_PASSWORD=', 'API_COLLECTION='] as $line) {
+        foreach (['API_URL=', 'API_USERNAME=', 'API_PASSWORD=', 'API_COLLECTION=', 'API_CA_BUNDLE='] as $line) {
             $this->assertStringContainsString($line, $example);
         }
     }

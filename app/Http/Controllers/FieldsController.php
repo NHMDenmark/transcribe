@@ -193,7 +193,7 @@ public function api_field_edit(Request $request)
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_COOKIEFILE, $cookie_file);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        specify_curl_tls($ch);
 
         // 1. Fetch all disciplines to build an ID -> Name map
         curl_setopt($ch, CURLOPT_URL, $specify7URL . "/api/specify/discipline/");
@@ -280,7 +280,7 @@ public function api_field_edit(Request $request)
         curl_setopt($ch, CURLOPT_URL, $specify7URL . '/context/datamodel.json');
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_COOKIEFILE, $cookie_file);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        specify_curl_tls($ch);
         $raw = curl_exec($ch);
         curl_close($ch);
 
@@ -356,7 +356,7 @@ public function api_field_edit(Request $request)
             $ch = curl_init($url . '?' . $query);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_COOKIEFILE, specify_cookie_file());
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            specify_curl_tls($ch);
             curl_setopt($ch, CURLOPT_HTTPHEADER, ['Accept: application/json']);
             $data = json_decode((string) curl_exec($ch), true);
             curl_close($ch);

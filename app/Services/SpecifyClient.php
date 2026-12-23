@@ -27,7 +27,7 @@ class SpecifyClient
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_COOKIEFILE, $cookie_file);
             curl_setopt($ch, CURLOPT_COOKIEJAR, $cookie_file);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            specify_curl_tls($ch);
             curl_setopt($ch, CURLOPT_TIMEOUT, 8);
             curl_setopt($ch, CURLOPT_HTTPHEADER, ['Accept: application/json']);
             $raw = curl_exec($ch);

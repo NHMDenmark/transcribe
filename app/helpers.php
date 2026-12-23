@@ -334,6 +334,20 @@ function specify_cookie_file(): string
     return storage_path('framework/sessions/' . session()->getId() . '-' . substr(md5((string) config('services.specify.url')), 0, 8) . '.txt');
 }
 
+/**
+ * Makes a request to the collection database check the server's certificate, so that the password and the session only
+ * go to the real server. API_CA_BUNDLE names the certificate to trust for a server that issued its own.
+ */
+function specify_curl_tls(\CurlHandle $ch): void
+{
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+
+    if ($bundle = config('services.specify.ca_bundle')) {
+        curl_setopt($ch, CURLOPT_CAINFO, $bundle);
+    }
+}
+
 /** Whether visitors may create their own account (the Settings page); the navbar shows its link only then. */
 function registration_open(): bool
 {
@@ -360,7 +374,7 @@ function API_is_loggedin()
     curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows; U; Windows NT 5.1; en-US; rv:1.8.1.13) Gecko/20080311 Firefox/2.0.0.13');
     curl_setopt($ch, CURLOPT_COOKIEJAR, $cookie_file);
     curl_setopt($ch, CURLOPT_COOKIEFILE, $cookie_file);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+    specify_curl_tls($ch);
 
     //execute the request (the login)
     $response = curl_exec($ch);
@@ -397,7 +411,7 @@ function API_login($collection = null)
     curl_setopt($ch, CURLOPT_URL, $loginURL);
     curl_setopt($ch, CURLOPT_FRESH_CONNECT, true);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+    specify_curl_tls($ch);
     //curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'GET');
     //curl_setopt($ch, CURLOPT_POSTFIELDS, $reqBody);
     //curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
@@ -406,6 +420,13 @@ function API_login($collection = null)
     curl_setopt($ch, CURLOPT_COOKIEFILE, $cookie_file);
 
     $response = curl_exec($ch);
+    // no answer at all (server down, or a certificate that cannot be verified): say which, not that a token is missing
+    if ($response === false) {
+        Log::warning('Could not reach the collection database to log in', ['error' => curl_error($ch)]);
+        curl_close($ch);
+
+        return false;
+    }
 
     // extract header
     $headerSize = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
@@ -459,7 +480,6 @@ function API_login($collection = null)
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "PUT");
     curl_setopt($ch, CURLOPT_POSTFIELDS, $postinfo);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 
     $html = curl_exec($ch);
     if (curl_errno($ch)) {
@@ -488,7 +508,7 @@ function API_login($collection = null)
     curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows; U; Windows NT 5.1; en-US; rv:1.8.1.13) Gecko/20080311 Firefox/2.0.0.13');
     curl_setopt($ch, CURLOPT_COOKIEJAR, $cookie_file);
     curl_setopt($ch, CURLOPT_COOKIEFILE, $cookie_file);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+    specify_curl_tls($ch);
 
     //execute the request (the login)
     $response = curl_exec($ch);
@@ -536,7 +556,7 @@ function API_get_schema()
     curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows; U; Windows NT 5.1; en-US; rv:1.8.1.13) Gecko/20080311 Firefox/2.0.0.13');
     curl_setopt($ch, CURLOPT_COOKIEJAR, $cookie_file);
     curl_setopt($ch, CURLOPT_COOKIEFILE, $cookie_file);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+    specify_curl_tls($ch);
 
     $response = curl_exec($ch);
     curl_close($ch);
